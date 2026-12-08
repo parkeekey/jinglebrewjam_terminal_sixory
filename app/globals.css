@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --m: #00ff41;
+  --m-dim: #00b32d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #000;
+  color: var(--m);
+  font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, monospace;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.crt {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(0, 255, 65, 0.06), transparent 65%),
+    #000;
+}
+
+.scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.16) 0 1px,
+    transparent 1px 3px
+  );
+  opacity: 0.55;
+}
+
+.term {
+  border: 1px solid rgba(0, 255, 65, 0.35);
+  background: rgba(0, 18, 5, 0.72);
+  box-shadow:
+    0 0 26px rgba(0, 255, 65, 0.12),
+    inset 0 0 26px rgba(0, 255, 65, 0.05);
+  backdrop-filter: blur(2px);
+}
+
+.glow {
+  text-shadow: 0 0 8px rgba(0, 255, 65, 0.55);
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.cursor {
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.card-in {
+  animation: fadeUp 0.35s ease-out both;
+}
+
+input {
+  caret-color: var(--m);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 65, 0.3);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
