@@ -7,7 +7,7 @@ const BOOT_LINES = [
   "AI coffee system is online <<<",
   "",
   "JINGLE BREW JAM 2026",
-  "Sixory Introvery Speciality Coffee Phuket",
+  "Sixory Introvert Specialty Coffee Phuket",
   "Blacklistbrewer AI team",
 ];
 
