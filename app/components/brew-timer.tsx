@@ -136,11 +136,17 @@ export function BrewTimer({
         </span>
       </div>
 
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <div className="glow font-mono text-[30px] leading-none tabular-nums tracking-tight text-[#00ff41]">
-          {clockMs(ms)}
+      <div className="mt-2 grid grid-cols-1 items-start gap-3 md:grid-cols-3">
+        {/* Column 1: Primary Digital Clock */}
+        <div className="flex flex-col justify-between rounded border border-[#00ff41]/15 bg-black/30 p-2">
+          <div className="text-[8px] tracking-[0.18em] text-[#00ff41]/40">ELAPSED</div>
+          <div className="glow mt-1 font-mono text-[30px] leading-none tabular-nums tracking-tight text-[#00ff41]">
+            {clockMs(ms)}
+          </div>
         </div>
-        <div className="w-[52%] text-right text-[9px] leading-4">
+
+        {/* Column 2: Brew Telemetry & Next Pour */}
+        <div className="rounded border border-[#00ff41]/15 bg-black/30 p-2 text-[9px] leading-4">
           {stoppedAt !== null ? (
             <div className="text-[#ffd23f]/80">
               FINISHED
@@ -247,9 +253,9 @@ export function BrewTimer({
             </div>
           )}
         </div>
-      </div>
 
-      <div className="mt-2 flex flex-wrap gap-1.5">
+        {/* Column 3: Timer Controls */}
+        <div className="flex flex-col justify-center gap-1.5 rounded border border-[#00ff41]/15 bg-black/30 p-2">
         {!running ? (
           <button
             onClick={() => setRunning(true)}
@@ -287,6 +293,7 @@ export function BrewTimer({
         >
           ↺ RESET
         </button>
+      </div>
       </div>
 
       <div className="mt-3 border-t border-[#00ff41]/15 pt-2">
