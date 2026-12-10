@@ -22,6 +22,8 @@ import { BrewIntro } from "./brew-art";
 import { encodeShare } from "../../lib/share";
 import { ShareBlock } from "./share";
 import { EquipmentPick } from "./equipment";
+import { OraclePick } from "./oracle";
+import { skillFromMode } from "../../lib/oracle";
 import { BrewTimer } from "./brew-timer";
 import {
   agitationOf,
@@ -122,6 +124,7 @@ export function HomeMenu({
   profileCount,
   onNewTaste,
   onNewBrew,
+  onOracle,
   onProfiles,
   onImport,
   onRename,
@@ -131,6 +134,7 @@ export function HomeMenu({
   profileCount: number;
   onNewTaste: () => void;
   onNewBrew: () => void;
+  onOracle: () => void;
   onProfiles: () => void;
   onImport: () => void;
   onRename: () => void;
@@ -182,6 +186,12 @@ export function HomeMenu({
           <span className="text-[13px]">[ NEW BREW ]</span>
           <span className="mt-0.5 block text-[10px] normal-case tracking-normal text-[#00ff41]/50">
             สร้างสูตรดริปจากโปรไฟล์หรือคำถามสั้น ๆ
+          </span>
+        </Btn>
+        <Btn onClick={onOracle}>
+          <span className="text-[13px]">[ THE ORACLE · เทพพยากรณ์ ]</span>
+          <span className="mt-0.5 block text-[10px] normal-case tracking-normal text-[#00ff41]/50">
+            ให้ระบบอ่านมือ + รสที่ชิม แล้วเลือกอุปกรณ์ให้ 1 ตัว เริ่มชงต่อทันที
           </span>
         </Btn>
         <Btn onClick={onProfiles} disabled={profileCount === 0}>
@@ -441,28 +451,37 @@ export function ProfileList({
 
 /* ---------- brew flow ---------- */
 
-type Step = "mode" | "source" | "prefs" | "equipment" | "result";
+type Step = "mode" | "source" | "prefs" | "equipment" | "oracle" | "result";
 
 export function BrewFlow({
   initialProfile,
   profiles,
+  initialBrewer = null,
+  initialMode = null,
+  initialPrefs,
+  initialPouring = false,
   onHome,
 }: {
   initialProfile: TasteProfile | null;
   profiles: TasteProfile[];
+  initialBrewer?: Brewer | null;
+  initialMode?: Level | null;
+  initialPrefs?: Prefs;
+  initialPouring?: boolean;
   onHome: () => void;
 }) {
-  const [mode, setMode] = useState<Level | null>(null);
+  const basePrefs: Prefs = initialPrefs ?? { taste: "balanced", strength: "medium" };
+  const [mode, setMode] = useState<Level | null>(initialMode);
   const [profile, setProfile] = useState<TasteProfile | null>(initialProfile);
-  const [step, setStep] = useState<Step>("mode");
-  const [prefs, setPrefs] = useState<Prefs>({ taste: "balanced", strength: "medium" });
-  const [brewer, setBrewer] = useState<Brewer | null>(null);
-  const [pouring, setPouring] = useState(false);
+  const [step, setStep] = useState<Step>(initialBrewer ? "result" : "mode");
+  const [prefs, setPrefs] = useState<Prefs>(basePrefs);
+  const [brewer, setBrewer] = useState<Brewer | null>(initialBrewer);
+  const [pouring, setPouring] = useState(initialPouring);
 
   const reset = () => {
     setMode(null);
     setProfile(initialProfile);
-    setPrefs({ taste: "balanced", strength: "medium" });
+    setPrefs(basePrefs);
     setBrewer(null);
     setStep("mode");
     setPouring(false);
@@ -627,9 +646,18 @@ export function BrewFlow({
           </div>
         )}
 
-        <div className="mt-5">
-          <Btn variant="primary" onClick={() => setStep("equipment")}>
-            เลือกอุปกรณ์ → สร้างสูตร
+        <div className="mt-5 flex flex-col gap-2">
+          <Btn onClick={() => setStep("equipment")}>
+            <span className="text-[13px]">[ เลือกอุปกรณ์เอง ]</span>
+            <span className="mt-0.5 block text-[10px] normal-case tracking-normal text-[#00ff41]/50">
+              ดูรายการที่แนะนำทีละตัว · เทียบสเปกและเหตุผลเอง
+            </span>
+          </Btn>
+          <Btn variant="primary" onClick={() => setStep("oracle")}>
+            <span className="text-[13px]">[ ให้เทพพยากรณ์ทำนายให้ ]</span>
+            <span className="mt-0.5 block text-[10px] normal-case tracking-normal text-[#00ff41]/50">
+              อ่านมือ + โทนรสที่เลือก แล้วเลือกให้ 1 ตัว · เริ่มชงต่อทันที
+            </span>
           </Btn>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -637,6 +665,25 @@ export function BrewFlow({
           <Btn onClick={onHome}>← กลับหน้าหลัก</Btn>
         </div>
       </div>
+    );
+  }
+
+  if (step === "oracle") {
+    return (
+      <OraclePick
+        profile={profile}
+        initialSkill={skillFromMode(mode ?? "beginner")}
+        initialTaste={prefs.taste}
+        askSkill={false}
+        onDone={(b) => {
+          setBrewer(b);
+          // same brewing page as the manual path: never jump straight to the recipe
+          setPouring(true);
+        }}
+        onBack={() => setStep("prefs")}
+        backLabel="← ย้อนกลับ"
+        onBrowse={() => setStep("equipment")}
+      />
     );
   }
 
@@ -867,6 +914,13 @@ function Result({
   const fit = useMemo(() => fitToBrewer(baseRecipe, brewer), [baseRecipe, brewer]);
   const recipe = fit.recipe;
 
+  // PRO ADJUST sliders work on a draft; nothing is recalculated until CONFIRM.
+  // Empty draft = "follow the recipe", so the bar sits on the computed value.
+  const sliderDose = typeof draftDose === "number" ? draftDose : baseRecipe.doseG;
+  const sliderRatio = typeof draftRatio === "number" ? draftRatio : baseRecipe.ratio;
+  const sliderTemp = typeof draftTemp === "number" ? draftTemp : baseRecipe.tempC;
+  const draftWater = Math.round(sliderDose * sliderRatio);
+
   const plan = useMemo(
     () => methodPlan(brewer, recipe, activeVariant ?? undefined),
     [brewer, recipe, activeVariant]
@@ -936,6 +990,9 @@ function Result({
   let nextPourInSec: number | null = null;
   let nextPourLabel: string | null = null;
   let nextPourG: number | null = null;
+  let nextPourSecMin: number | null = null;
+  let nextPourSecMax: number | null = null;
+  let nextPourDeliverySec: number | null = null;
   if (started && activeIndex >= 0) {
     const row = timeline[activeIndex];
     const isLast = activeIndex === timeline.length - 1;
@@ -948,7 +1005,7 @@ function Result({
     }
     // Keep showing the pour rate that fed the current/last pour step.
     for (let k = activeIndex; k >= 0 && !flowText; k--) {
-      if (addedOf(k) > 0) flowText = `${rate.min}?${rate.max}`;
+      if (addedOf(k) > 0) flowText = `${rate.min}–${rate.max}`;
     }
   }
   if (started) {
@@ -959,6 +1016,12 @@ function Result({
       nextPourInSec = Math.max(0, timeline[nextPourIdx].fromSec - elapsedSec);
       nextPourLabel = timeline[nextPourIdx].label;
       nextPourG = addedOf(nextPourIdx);
+      // How long that pour takes: grams ÷ the 4–6 g/s band, and how long the
+      // water keeps falling through afterwards (DELIVERY).
+      nextPourSecMin = pourSeconds(nextPourG, mode, rate.max);
+      nextPourSecMax = pourSeconds(nextPourG, mode, rate.min);
+      const drain = drainOf(timeline[nextPourIdx], nextPourIdx);
+      nextPourDeliverySec = drain;
     }
   }
 
@@ -1257,6 +1320,9 @@ function Result({
         nextPourLabel={started ? nextPourLabel : null}
         nextPourInSec={started ? nextPourInSec : null}
         nextPourG={started ? nextPourG : null}
+        nextPourSecMin={started ? nextPourSecMin : null}
+        nextPourSecMax={started ? nextPourSecMax : null}
+        nextPourDeliverySec={started ? nextPourDeliverySec : null}
         overSec={overSec}
       />
 
@@ -1294,31 +1360,44 @@ function Result({
       {(mode === "pro" || mode === "competition") && (
         <div className="mt-3 rounded border border-[#00ff41]/20 p-3">
           <Label>PRO ADJUST</Label>
-          <div className="grid grid-cols-3 gap-2 text-[11px]">
-            <NumInput
-              label="dose"
-              value={draftDose}
+          <div className="mt-2 space-y-1">
+            <Slider
+              label="DOSE"
+              value={sliderDose}
               min={15}
               max={25}
+              format={(v) => `${v} g`}
+              baseline={baseRecipe.doseG}
               onChange={setDraftDose}
             />
-            <NumInput
-              label="ratio"
-              value={draftRatio}
+            <Slider
+              label="RATIO"
+              value={sliderRatio}
               min={12}
               max={19}
-              placeholder={`${recipe.ratio}`}
+              format={(v) => `1:${v}`}
+              baseline={baseRecipe.ratio}
               onChange={setDraftRatio}
             />
-            <NumInput
-              label="temp"
-              value={draftTemp}
+            <Slider
+              label="TEMP"
+              value={sliderTemp}
               min={80}
               max={98}
-              placeholder={`${recipe.tempC}`}
+              format={(v) => `${v} °C`}
+              baseline={baseRecipe.tempC}
               onChange={setDraftTemp}
             />
           </div>
+
+          <div className="mt-3 flex items-center justify-between rounded border border-[#00ff41]/15 bg-[#00ff41]/5 px-2 py-1.5 text-[10px]">
+            <span className="text-[#00ff41]/45">น้ำในสูตร (ร่าง)</span>
+            <span className={draftDirty ? "text-[#ffd23f]" : "text-[#00ff41]/85"}>
+              ≈ {draftWater} g
+              {draftDirty && <span className="ml-1 text-[9px] text-[#ffd23f]/70">· ยังไม่ยืนยัน</span>}
+            </span>
+          </div>
+
           <div className="mt-2 flex items-center gap-2">
             <button
               type="button"
@@ -1346,8 +1425,10 @@ function Result({
             </button>
             {draftDirty && <span className="text-[9px] text-[#ffd23f]/70">draft changed</span>}
           </div>
-          <p className="mt-2 text-[10px] text-[#00ff41]/40">
-            แก้ร่างก่อน แล้วกด CONFIRM จึงคำนวณใหม่
+          <p className="mt-2 text-[10px] leading-4 text-[#00ff41]/40">
+            ลากแถบแล้วกด CONFIRM · สูตร timeline และ timer จะคำนวณใหม่ตามค่าที่เลือก
+            <br />
+            ตัวเลขเป็น TEAM DEFAULT — ปรับตามถ้วยจริงได้เลย
           </p>
         </div>
       )}
@@ -1397,38 +1478,51 @@ function Readout({ label, value }: { label: string; value: string }) {
   );
 }
 
-function NumInput({
+function Slider({
   label,
   value,
   min,
   max,
-  placeholder,
+  step = 1,
+  format,
+  baseline,
   onChange,
 }: {
   label: string;
-  value: number | "";
+  value: number;
   min: number;
   max: number;
-  placeholder?: string;
-  onChange: (v: number | "") => void;
+  step?: number;
+  format: (v: number) => string;
+  /** value the current recipe already uses — shown when the draft moved away */
+  baseline?: number;
+  onChange: (v: number) => void;
 }) {
+  const moved = baseline !== undefined && baseline !== value;
   return (
     <label className="block">
-      <span className="text-[10px] tracking-[0.15em] text-[#00ff41]/45">{label}</span>
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="text-[10px] tracking-[0.15em] text-[#00ff41]/45">{label}</span>
+        <span className={`text-[12px] ${moved ? "text-[#ffd23f]" : "text-[#00ff41]"}`}>
+          {format(value)}
+          {moved && baseline !== undefined && (
+            <span className="ml-1 text-[9px] text-[#00ff41]/35">เดิม {format(baseline)}</span>
+          )}
+        </span>
+      </span>
       <input
-        type="number"
+        type="range"
         value={value}
         min={min}
         max={max}
-        placeholder={placeholder}
-        onChange={(e) => {
-          const raw = e.target.value;
-          if (raw === "") return onChange("");
-          const n = Number(raw);
-          if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)));
-        }}
-        className="mt-0.5 w-full rounded border border-[#00ff41]/25 bg-black/60 px-2 py-1.5 text-[12px] text-[#00ff41] outline-none"
+        step={step}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-1 h-6 w-full cursor-pointer accent-[#00ff41]"
       />
+      <span className="flex justify-between text-[9px] text-[#00ff41]/25">
+        <span>{format(min)}</span>
+        <span>{format(max)}</span>
+      </span>
     </label>
   );
 }

@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   assetPrefix: BASE_PATH,
   trailingSlash: true,
   images: { unoptimized: true },
+  // Dev-only: a phone on the tailnet opens the dev server by its 100.x IP, which
+  // Next treats as cross-origin and blocks (HMR + dev runtime never start).
+  // Listing the host here keeps `next dev` usable from the phone.
+  allowedDevOrigins: ["100.87.136.79"],
 };
 
 export default nextConfig;

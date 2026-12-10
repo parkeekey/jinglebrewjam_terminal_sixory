@@ -411,6 +411,11 @@ export type Suggestion = {
 // 1 cup read as ~200–220 ml of water (a ~15 g / 1:15 brew), so 200 ml brewers can answer "1 cup".
 const CUPS_ML: Record<number, number> = { 1: 220, 2: 350, 3: 450, 4: 600, 6: 800 };
 
+/** water volume (ml / g) the app plans for a cup count — one source for every caller */
+export function cupsToMl(cups: number): number {
+  return CUPS_ML[cups] ?? 350;
+}
+
 const SLOT_LABEL: Record<Slot, string> = {
   MAX_CONTROL: "MAX CONTROL",
   BALANCED: "ตรงกับมือคุณ",
@@ -429,6 +434,11 @@ const TASTE_FIT: Record<BrewMethod, Record<TasteKey, number>> = {
   radial: { sweet: 1, sour: 2, balanced: 1 },
   "vacuum-siphon": { sweet: 1, sour: 2, balanced: 2 },
 };
+
+/** how well a method is claimed to match a taste key — 2 = usually the better match */
+export function tasteFitOf(method: BrewMethod, taste: TasteKey): number {
+  return TASTE_FIT[method][taste];
+}
 
 const TASTE_WHY: Record<BrewMethod, Record<TasteKey, string>> = {
   percolation: {

@@ -45,6 +45,9 @@ export function BrewTimer({
   nextPourLabel = null,
   nextPourInSec = null,
   nextPourG = null,
+  nextPourSecMin = null,
+  nextPourSecMax = null,
+  nextPourDeliverySec = null,
   overSec = 0,
 }: {
   brewerId?: string;
@@ -59,7 +62,13 @@ export function BrewTimer({
   flowText?: string | null;
   nextPourLabel?: string | null;
   nextPourInSec?: number | null;
+  /** grams to add on the upcoming pour */
   nextPourG?: number | null;
+  /** fastest / slowest seconds that pour takes inside the 4–6 g/s band */
+  nextPourSecMin?: number | null;
+  nextPourSecMax?: number | null;
+  /** how long water keeps falling through after that pour */
+  nextPourDeliverySec?: number | null;
   overSec?: number;
 }) {
   const [ms, setMs] = useState(0);
@@ -172,13 +181,33 @@ export function BrewTimer({
               </div>
               {nextPourInSec != null ? (
                 <div
-                  className={`text-[10px] ${
+                  className={`text-[10px] leading-4 ${
                     nextPourInSec <= 10 ? "text-[#ffd23f]" : "text-[#00ff41]/55"
                   }`}
                 >
-                  {"\u2192"} {nextPourLabel ?? "POUR"}
-                  {nextPourG != null ? ` \u00b7 +${nextPourG} g` : ""}
-                  {nextPourInSec <= 10 ? " \u00b7 เตรียมเท" : ""}
+                  <div>
+                    {"\u2192"} {nextPourLabel ?? "POUR"} · เท{" "}
+                    <span className="font-mono text-[12px]">
+                      {nextPourG != null ? `+${nextPourG} g` : "\u2014"}
+                    </span>
+                  </div>
+                  <div>
+                    ใช้เวลาเท{" "}
+                    <span className="font-mono text-[11px]">
+                      {nextPourSecMin != null && nextPourSecMax != null
+                        ? nextPourSecMin === nextPourSecMax
+                          ? `${nextPourSecMin} วิ`
+                          : `${nextPourSecMin}\u2013${nextPourSecMax} วิ`
+                        : "\u2014"}
+                    </span>
+                    <span className="text-[#00ff41]/35">{" @4–6 g/s"}</span>
+                  </div>
+                  {nextPourDeliverySec != null && (
+                    <div className="text-[#7fd1ff]/70">
+                      delivery <span className="font-mono">~{Math.round(nextPourDeliverySec)} วิ</span>
+                    </div>
+                  )}
+                  {nextPourInSec <= 10 ? <div>เตรียมเท</div> : null}
                 </div>
               ) : null}
               <div className="flex items-baseline justify-between gap-2">

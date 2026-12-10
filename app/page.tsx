@@ -1,15 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BrewFlow, HomeMenu, ProfileList, TasteForm } from "./components/views";
 import { BootScreen } from "./components/boot";
 import { TreeIntro } from "./components/tree";
 import { addProfile, loadIntro, loadProfiles, newProfileId, removeProfile, saveIntro } from "../lib/storage";
 import type { Intro } from "../lib/storage";
-import type { TasteProfile } from "../lib/foundation";
+import type { Level, TasteProfile } from "../lib/foundation";
+import type { Brewer } from "../lib/brewers";
 import { ImportRecipe } from "./components/share";
+import { OraclePick } from "./components/oracle";
+import { modeFromSkill, tasteKeyOf, type SkillLevel } from "../lib/oracle";
 
-type View = "home" | "taste" | "brew" | "profiles" | "import";
+type View = "home" | "taste" | "brew" | "profiles" | "import" | "oracle";
+
+type OracleRun = { brewer: Brewer; mode: Level; profile: TasteProfile | null };
 
 export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -21,6 +26,16 @@ export default function Home() {
   const [importCode, setImportCode] = useState<string | undefined>(undefined);
   const [pendingImport, setPendingImport] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
+  const [oracleRun, setOracleRun] = useState<OracleRun | null>(null);
+
+  // the Oracle reads the newest taste profile saved on this device
+  const latestProfile = useMemo(
+    () =>
+      profiles.length === 0
+        ? null
+        : profiles.reduce((a, b) => (b.createdAt > a.createdAt ? b : a)),
+    [profiles]
+  );
 
   // load saved profiles + boot state from this device only
   useEffect(() => {
@@ -101,6 +116,7 @@ export default function Home() {
     setActive(null);
     setView("home");
     setTreeOpen(true);
+    setOracleRun(null);
   };
 
   return (
@@ -165,6 +181,10 @@ export default function Home() {
                       setActive(null);
                       setView("brew");
                     }}
+                    onOracle={() => {
+                      setOracleRun(null);
+                      setView("oracle");
+                    }}
                     onProfiles={() => setView("profiles")}
                     onImport={() => {
                       setImportCode(undefined);
@@ -211,6 +231,45 @@ export default function Home() {
                 onHome={goHome}
               />
             )}
+
+            {view === "oracle" &&
+              (oracleRun ? (
+                <BrewFlow
+                  key={`oracle-${oracleRun.brewer.id}-${oracleRun.mode}`}
+                  initialProfile={oracleRun.profile}
+                  initialBrewer={oracleRun.brewer}
+                  initialMode={oracleRun.mode}
+                  initialPrefs={{
+                    taste: tasteKeyOf(oracleRun.profile) ?? "balanced",
+                    strength: "medium",
+                  }}
+                  initialPouring
+                  profiles={profiles}
+                  onHome={goHome}
+                />
+              ) : (
+                <OraclePick
+                  profile={latestProfile}
+                  initialSkill={
+                    Math.min(5, Math.max(1, Math.round(intro?.level || 3))) as SkillLevel
+                  }
+                  cups={2}
+                  askSkill
+                  onDone={(b, skill) =>
+                    setOracleRun({
+                      brewer: b,
+                      mode: modeFromSkill(skill),
+                      profile: latestProfile,
+                    })
+                  }
+                  onBack={goHome}
+                  backLabel="← กลับหน้าหลัก"
+                  onBrowse={() => {
+                    setOracleRun(null);
+                    setView("brew");
+                  }}
+                />
+              ))}
 
             {view === "import" && (
               <ImportRecipe
