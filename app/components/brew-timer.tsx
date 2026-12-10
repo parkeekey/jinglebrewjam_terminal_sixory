@@ -42,6 +42,9 @@ export function BrewTimer({
   readyInSec = null,
   deliveryInSec = null,
   flowText = null,
+  nextPourLabel = null,
+  nextPourInSec = null,
+  nextPourG = null,
   overSec = 0,
 }: {
   brewerId?: string;
@@ -54,6 +57,9 @@ export function BrewTimer({
   deliveryInSec?: number | null;
   /** pour rate band, e.g. "4–6" (g/s) */
   flowText?: string | null;
+  nextPourLabel?: string | null;
+  nextPourInSec?: number | null;
+  nextPourG?: number | null;
   overSec?: number;
 }) {
   const [ms, setMs] = useState(0);
@@ -154,6 +160,27 @@ export function BrewTimer({
                   {flowText != null ? `${flowText} g/s` : "—"}
                 </span>
               </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="tracking-[0.12em] text-[#00ff41]/45">UPCOMING NEXT POUR</span>
+                <span
+                  className={`font-mono text-[15px] leading-none tabular-nums ${
+                    nextPourInSec != null && nextPourInSec <= 10 ? "text-[#ffd23f]" : "text-[#00ff41]/80"
+                  }`}
+                >
+                  {nextPourInSec != null ? `${Math.ceil(nextPourInSec)}s` : "\u2014"}
+                </span>
+              </div>
+              {nextPourInSec != null ? (
+                <div
+                  className={`text-[10px] ${
+                    nextPourInSec <= 10 ? "text-[#ffd23f]" : "text-[#00ff41]/55"
+                  }`}
+                >
+                  {"\u2192"} {nextPourLabel ?? "POUR"}
+                  {nextPourG != null ? ` \u00b7 +${nextPourG} g` : ""}
+                  {nextPourInSec <= 10 ? " \u00b7 ????????" : ""}
+                </div>
+              ) : null}
               <div className="flex items-baseline justify-between gap-2">
                 <span className="tracking-[0.12em] text-[#00ff41]/45">
                   {readyInSec != null ? "READY" : "REMAINING"}

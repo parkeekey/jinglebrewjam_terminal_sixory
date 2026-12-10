@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   brew,
   DESCRIPTORS,
@@ -761,6 +761,8 @@ function buildPlanTimeline(plan: MethodPlan, waterG: number): TimelineRow[] {
   });
 }
 
+const SHOW_CHAMPION_REF = false;
+
 // Champion reference numbers (numbers only — the app does not name who brewed it).
 function ChampionRefBlock({ brewerId }: { brewerId: string | null }) {
   const ref = useMemo(() => championRef(brewerId), [brewerId]);
@@ -811,6 +813,27 @@ function Result({
   const [doseG, setDoseG] = useState<number | "">(20);
   const [ratio, setRatio] = useState<number | "">("");
   const [tempC, setTempC] = useState<number | "">("");
+  const [draftDose, setDraftDose] = useState<number | "">(20);
+  const [draftRatio, setDraftRatio] = useState<number | "">("");
+  const [draftTemp, setDraftTemp] = useState<number | "">("");
+
+  useEffect(() => {
+    setDraftDose(doseG);
+    setDraftRatio(ratio);
+    setDraftTemp(tempC);
+  }, [doseG, ratio, tempC, mode, brewer?.id]);
+
+  const draftDirty = draftDose !== doseG || draftRatio !== ratio || draftTemp !== tempC;
+  const applyDraft = () => {
+    setDoseG(draftDose);
+    setRatio(draftRatio);
+    setTempC(draftTemp);
+  };
+  const resetDraft = () => {
+    setDraftDose(doseG);
+    setDraftRatio(ratio);
+    setDraftTemp(tempC);
+  };
   const [variant, setVariant] = useState<string | null>(null);
   const variants = useMemo(() => variantsOf(brewer), [brewer]);
   const activeVariant = variant ?? variants[0]?.id ?? null;
@@ -910,6 +933,9 @@ function Result({
   let deliveryInSec: number | null = null;
   let readyInSec: number | null = null;
   let flowText: string | null = null;
+  let nextPourInSec: number | null = null;
+  let nextPourLabel: string | null = null;
+  let nextPourG: number | null = null;
   if (started && activeIndex >= 0) {
     const row = timeline[activeIndex];
     const isLast = activeIndex === timeline.length - 1;
@@ -920,9 +946,19 @@ function Result({
     } else if (!isLast && elapsedSec >= row.toSec - 3) {
       readyInSec = Math.max(0, row.toSec - elapsedSec);
     }
-    // "จบกระบวนการ" adds no water — keep showing the pour rate that fed it.
+    // Keep showing the pour rate that fed the current/last pour step.
     for (let k = activeIndex; k >= 0 && !flowText; k--) {
-      if (addedOf(k) > 0) flowText = `${rate.min}–${rate.max}`;
+      if (addedOf(k) > 0) flowText = `${rate.min}?${rate.max}`;
+    }
+  }
+  if (started) {
+    const nextPourIdx = timeline.findIndex(
+      (r, idx) => addedOf(idx) > 0 && r.fromSec > elapsedSec
+    );
+    if (nextPourIdx >= 0) {
+      nextPourInSec = Math.max(0, timeline[nextPourIdx].fromSec - elapsedSec);
+      nextPourLabel = timeline[nextPourIdx].label;
+      nextPourG = addedOf(nextPourIdx);
     }
   }
 
@@ -1218,6 +1254,9 @@ function Result({
         readyInSec={started ? readyInSec : null}
         deliveryInSec={started ? deliveryInSec : null}
         flowText={started ? flowText : null}
+        nextPourLabel={started ? nextPourLabel : null}
+        nextPourInSec={started ? nextPourInSec : null}
+        nextPourG={started ? nextPourG : null}
         overSec={overSec}
       />
 
@@ -1241,7 +1280,7 @@ function Result({
         </p>
       </div>
 
-      <ChampionRefBlock brewerId={brewer?.id ?? null} />
+      {SHOW_CHAMPION_REF && <ChampionRefBlock brewerId={brewer?.id ?? null} />}
 
       {mode === "beginner" && (
         <div className="mt-3 rounded border border-[#00ff41]/20 p-3 text-[11px] leading-5 text-[#00ff41]/60">
@@ -1258,30 +1297,57 @@ function Result({
           <div className="grid grid-cols-3 gap-2 text-[11px]">
             <NumInput
               label="dose"
-              value={doseG}
+              value={draftDose}
               min={15}
               max={25}
-              onChange={setDoseG}
+              onChange={setDraftDose}
             />
             <NumInput
               label="ratio"
-              value={ratio}
+              value={draftRatio}
               min={12}
               max={19}
               placeholder={`${recipe.ratio}`}
-              onChange={setRatio}
+              onChange={setDraftRatio}
             />
             <NumInput
               label="temp"
-              value={tempC}
+              value={draftTemp}
               min={80}
               max={98}
               placeholder={`${recipe.tempC}`}
-              onChange={setTempC}
+              onChange={setDraftTemp}
             />
           </div>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={applyDraft}
+              disabled={!draftDirty}
+              className={`rounded border px-2 py-1 text-[10px] tracking-[0.15em] transition-colors ${
+                draftDirty
+                  ? "border-[#00ff41]/70 bg-[#00ff41]/15 text-[#00ff41] hover:bg-[#00ff41]/25"
+                  : "cursor-not-allowed border-[#00ff41]/15 text-[#00ff41]/30"
+              }`}
+            >
+              [ CONFIRM ]
+            </button>
+            <button
+              type="button"
+              onClick={resetDraft}
+              disabled={!draftDirty}
+              className={`rounded border px-2 py-1 text-[10px] tracking-[0.15em] transition-colors ${
+                draftDirty
+                  ? "border-[#ffd23f]/50 text-[#ffd23f]/80 hover:bg-[#ffd23f]/10"
+                  : "cursor-not-allowed border-[#00ff41]/15 text-[#00ff41]/30"
+              }`}
+            >
+              [ RESET ]
+            </button>
+            {draftDirty && <span className="text-[9px] text-[#ffd23f]/70">draft changed</span>}
+          </div>
           <p className="mt-2 text-[10px] text-[#00ff41]/40">
-            ตัวเลขที่แก้จะคำนวณน้ำและ timeline ใหม่ทันที (เฉพาะในเครื่อง)
+            ??????????? ?????? CONFIRM ????????????
           </p>
         </div>
       )}

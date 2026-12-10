@@ -1,4 +1,4 @@
-:HL["/jinglebrewjam_terminal_sixory/_next/static/chunks/3cj69yj003bga.css","style"]
+:HL["/jinglebrewjam_terminal_sixory/_next/static/chunks/20m3c4vjlb0b4.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"KCAqYzpZxFA3F9P3o0LhA","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"6MBe5YxjZWEAhBF56sJbh","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
