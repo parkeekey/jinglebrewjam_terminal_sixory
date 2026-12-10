@@ -1,0 +1,17 @@
+﻿device_id,method,variant,step,water_added_g,step_sec,pour_sec_at_5gps,implied_gps_whole_step,band,fits
+mugen-02,percolation,-,BLOOM,50,30,10,1.67,under_4,OK
+mugen-02,percolation,-,เทครั้งเดียว (ช้า),270,70,54,3.86,under_4,OK
+mugen-switch-02,hybrid,-,BLOOM (วาล์วปิด),26,30,5,0.87,under_4,OK
+mugen-switch-02,hybrid,-,เทน้ำที่เหลือ,182,40,36,4.55,in_4_6,OK
+v60-switch-02,hybrid,-,BLOOM (วาล์วปิด),26,30,5,0.87,under_4,OK
+v60-switch-02,hybrid,-,เทน้ำที่เหลือ,182,40,36,4.55,in_4_6,OK
+clever-l,hybrid,-,BLOOM (วาล์วปิด),40,30,8,1.33,under_4,OK
+clever-l,hybrid,-,เทน้ำที่เหลือ,280,60,56,4.67,in_4_6,OK
+gx2-v2,vacuum-siphon,-,BLOOM,50,30,10,1.67,under_4,OK
+gx2-v2,vacuum-siphon,-,POUR 1,94,30,19,3.13,under_4,OK
+gx2-v2,vacuum-siphon,-,POUR 2,90,30,18,3.00,under_4,OK
+gx2-v2,vacuum-siphon,-,FINAL POUR,86,30,17,2.87,under_4,OK
+aeropress,pressure,classic,FILL (ตั้งตรง),240,50,48,4.80,in_4_6,OK
+aeropress,pressure,inverted,FILL (คว่ำ),240,50,48,4.80,in_4_6,OK
+aeropress,pressure,flow-control,FILL (cap กั้นน้ำ),240,50,48,4.80,in_4_6,OK
+hoop,radial,-,เทลงรางรอบนอก,320,70,64,4.57,in_4_6,OK

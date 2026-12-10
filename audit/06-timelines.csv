@@ -1,0 +1,53 @@
+﻿device_id,method,variant,step,from,to,kind,cumulative_g,capacity
+v60-02,percolation,-,PERCOLATION (recipe pours),,,,320,full
+mugen-02,percolation,-,BLOOM,0:00,0:30,pour,50,full
+mugen-02,percolation,-,เทครั้งเดียว (ช้า),0:30,1:40,pour,320,full
+mugen-02,percolation,-,รอ drawdown,1:40,2:30,wait,,full
+mugen-02,percolation,-,จบกระบวนการ,2:30,2:45,done,,full
+mugen-switch-02,hybrid,-,BLOOM (วาล์วปิด),0:00,0:30,pour,26,scaled
+mugen-switch-02,hybrid,-,เทน้ำที่เหลือ,0:30,1:10,pour,208,scaled
+mugen-switch-02,hybrid,-,แช่ (วาล์วปิด),1:10,2:00,wait,,scaled
+mugen-switch-02,hybrid,-,เปิดวาล์ว · ปล่อย,2:00,3:00,release,,scaled
+mugen-switch-02,hybrid,-,จบกระบวนการ,3:00,3:20,done,,scaled
+v60-switch-02,hybrid,-,BLOOM (วาล์วปิด),0:00,0:30,pour,26,scaled
+v60-switch-02,hybrid,-,เทน้ำที่เหลือ,0:30,1:10,pour,208,scaled
+v60-switch-02,hybrid,-,คน 1 ครั้ง,1:10,1:15,stir,,scaled
+v60-switch-02,hybrid,-,แช่ (วาล์วปิด),1:15,2:00,wait,,scaled
+v60-switch-02,hybrid,-,เปิดวาล์ว · ปล่อย,2:00,3:00,release,,scaled
+v60-switch-02,hybrid,-,จบกระบวนการ,3:00,3:20,done,,scaled
+v60-neo-02,percolation,-,PERCOLATION (recipe pours),,,,320,full
+origami-m,percolation,-,PERCOLATION (recipe pours),,,,320,full
+kalita-185,percolation,-,PERCOLATION (recipe pours),,,,320,full
+orea-v4,percolation,-,PERCOLATION (recipe pours),,,,320,full
+orea-z1,percolation,-,PERCOLATION (recipe pours),,,,320,full
+clever-l,hybrid,-,BLOOM (วาล์วปิด),0:00,0:30,pour,40,full
+clever-l,hybrid,-,เทน้ำที่เหลือ,0:30,1:30,pour,320,full
+clever-l,hybrid,-,คน 1 ครั้ง,1:30,1:35,stir,,full
+clever-l,hybrid,-,แช่ (วาล์วปิด),1:35,2:00,wait,,full
+clever-l,hybrid,-,เปิดวาล์ว · ปล่อย,2:00,3:00,release,,full
+clever-l,hybrid,-,จบกระบวนการ,3:00,3:20,done,,full
+gx2-v2,vacuum-siphon,-,BLOOM,0:00,0:30,pour,50,full
+gx2-v2,vacuum-siphon,-,POUR 1,0:30,1:00,pour,144,full
+gx2-v2,vacuum-siphon,-,POUR 2,1:00,1:30,pour,234,full
+gx2-v2,vacuum-siphon,-,FINAL POUR,1:30,2:00,pour,320,full
+gx2-v2,vacuum-siphon,-,จบกระบวนการ,2:00,2:10,done,,full
+aeropress,pressure,classic,FILL (ตั้งตรง),0:00,0:50,pour,240,scaled
+aeropress,pressure,classic,คน 10 วิ,0:50,1:00,stir,,scaled
+aeropress,pressure,classic,แช่,1:00,1:50,wait,,scaled
+aeropress,pressure,classic,กดช้า ๆ,1:50,2:20,press,,scaled
+aeropress,pressure,classic,จบกระบวนการ,2:20,2:35,done,,scaled
+aeropress,pressure,inverted,FILL (คว่ำ),0:00,0:50,pour,240,scaled
+aeropress,pressure,inverted,คน 10 วิ,0:50,1:00,stir,,scaled
+aeropress,pressure,inverted,แช่ (คว่ำ),1:00,2:15,wait,,scaled
+aeropress,pressure,inverted,พลิก + ประกบถ้วย,2:15,2:25,wait,,scaled
+aeropress,pressure,inverted,กดช้า ๆ,2:25,2:55,press,,scaled
+aeropress,pressure,inverted,จบกระบวนการ,2:55,3:10,done,,scaled
+aeropress,pressure,flow-control,FILL (cap กั้นน้ำ),0:00,0:50,pour,240,scaled
+aeropress,pressure,flow-control,คน 10 วิ,0:50,1:00,stir,,scaled
+aeropress,pressure,flow-control,แช่,1:00,1:50,wait,,scaled
+aeropress,pressure,flow-control,ปลด cap,1:50,2:00,release,,scaled
+aeropress,pressure,flow-control,กดช้า ๆ,2:00,2:30,press,,scaled
+aeropress,pressure,flow-control,จบกระบวนการ,2:30,2:45,done,,scaled
+hoop,radial,-,เทลงรางรอบนอก,0:00,1:10,pour,320,full
+hoop,radial,-,รอซึม (ไม่ต้องแตะ),1:10,4:00,wait,,full
+hoop,radial,-,จบกระบวนการ,4:00,4:30,done,,full

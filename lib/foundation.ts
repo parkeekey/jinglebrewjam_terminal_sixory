@@ -29,6 +29,59 @@ export type Confidence = {
 
 export type Pour = { at: string; toG: string };
 
+export type Level = "beginner" | "pro" | "competition";
+
+// Pour flowrate band per recipe level, in grams per second.
+// Parkee, 2026-12-09 (REPORTED): beginner–advance pours must be allowed to sit
+// at "มากกว่า 4 g/s – 6 g/s". Competition is kept at the same band for now —
+// TEAM DEFAULT, waiting for his number.
+export const POUR_RATE: Record<Level, { min: number; max: number }> = {
+  beginner: { min: 4, max: 6 },
+  pro: { min: 4, max: 6 },
+  competition: { min: 4, max: 6 },
+};
+
+export function pourRateMid(level: Level): number {
+  const r = POUR_RATE[level];
+  return (r.min + r.max) / 2;
+}
+
+/** seconds needed to pour `grams` inside the level's 4–6 g/s band */
+export function pourSeconds(grams: number, level: Level, ms?: number): number {
+  const rate = ms ?? pourRateMid(level);
+  if (grams <= 0 || rate <= 0) return 0;
+  return Math.max(2, Math.round(grams / rate));
+}
+
+// Pour structure per recipe level.
+// TEAM DEFAULT (2026-12-09) — structure only; Parkee to confirm/replace the numbers.
+const POUR_PLANS: Record<
+  Level,
+  { at: string[]; frac: number[]; bloomS: number; total: string; note: string }
+> = {
+  beginner: {
+    at: ["0:45", "1:40"],
+    frac: [0.45, 1],
+    bloomS: 40,
+    total: "2:30–3:00",
+    note: "BEGINNER: เท 2 ครั้ง เวลากว้าง — ให้น้ำหนักรวมและเวลาจบตรงก่อน",
+  },
+  pro: {
+    at: ["0:45", "1:20", "1:55"],
+    frac: [0.35, 0.68, 1],
+    bloomS: 40,
+    total: "2:45–3:10",
+    note: "",
+  },
+  competition: {
+    at: ["0:40", "1:00", "1:20", "1:40", "2:00"],
+    frac: [0.3, 0.5, 0.7, 0.88, 1],
+    bloomS: 45,
+    total: "2:30–2:50",
+    note: "COMPETITION: 5 pours หน้าต่างแคบ · ต้องคอหงส์ + มือนิ่ง · ตัวเลขเป็นค่ากลางของทีม ยังรอพี่เคาะ",
+  },
+};
+
 export type Recipe = {
   doseG: number;
   waterG: number;
@@ -39,9 +92,10 @@ export type Recipe = {
   bloom: string;
   pours: Pour[];
   total: string;
+  level: Level;
   confidence: Confidence;
   notes: string[];
-  dialIn: { tooSour: string; tooBitter: string };
+  dialIn: { tooSour: string; tooBitter: string; sweet: string };
 };
 
 export const SCORE_FIELDS = [
@@ -99,7 +153,8 @@ function confidenceFor(profile: TasteProfile | null, scores: TasteScores): Confi
 export function brew(
   profile: TasteProfile | null,
   prefs: Prefs,
-  override?: { doseG?: number; ratio?: number; tempC?: number }
+  override?: { doseG?: number; ratio?: number; tempC?: number },
+  level: Level = "pro"
 ): Recipe {
   const s = profile?.scores ?? emptyScores();
   const acid = s.acidity;
@@ -135,11 +190,11 @@ export function brew(
 
   const waterG = Math.round(doseG * finalRatio);
   const bloomG = Math.round(doseG * 2.5);
-  const pours: Pour[] = [
-    { at: "0:45", toG: `${Math.round(waterG * 0.35)} g` },
-    { at: "1:20", toG: `${Math.round(waterG * 0.68)} g` },
-    { at: "1:55", toG: `${waterG} g` },
-  ];
+  const plan = POUR_PLANS[level] ?? POUR_PLANS.pro;
+  const pours: Pour[] = plan.at.map((at, i) => ({
+    at,
+    toG: `${i === plan.at.length - 1 ? waterG : Math.round(waterG * plan.frac[i])} g`,
+  }));
 
   const notes: string[] = [];
   if (acid >= 4) notes.push("acidity สูง → ดึงสมดุลด้วยน้ำร้อนขึ้นเล็กน้อยและเทช้า ๆ");
@@ -149,6 +204,7 @@ export function brew(
   if (prefs.taste === "sour") notes.push("เลือกโทนเปรี้ยว → คุมอุณหภูมิให้ต่ำลงและบดหยาบขึ้น");
   if (prefs.taste === "sweet") notes.push("เลือกโทนหวาน → ดึงการสกัดด้วยบดละเอียดขึ้นและเทช้าลง");
   if (notes.length === 0) notes.push("โปรไฟล์กลาง ๆ → เริ่มจากสูตรสมดุลแล้วปรับตาม tasting");
+  if (plan.note) notes.push(plan.note);
 
   return {
     doseG,
@@ -157,14 +213,17 @@ export function brew(
     tempC: finalTemp,
     grind,
     clicks,
-    bloom: `${bloomG} g / 40 s`,
+    bloom: `${bloomG} g / ${plan.bloomS} s`,
     pours,
-    total: "2:45–3:10",
+    total: plan.total,
+    level,
     confidence: confidenceFor(profile, s),
     notes,
     dialIn: {
       tooSour: "บดละเอียดขึ้น 1 click · +1 °C · ยืด bloom อีก 5 วิ",
       tooBitter: "บดหยาบขึ้น 1 click · −1 °C · ลดน้ำช่วงท้าย",
+      sweet:
+        "หวานและตรงเป้า → ล็อกสูตรเดิม ชงซ้ำ 1–2 รอบ · ถ้าหวานเกิน → เพิ่ม ratio 1 สเต็ป หรือลดอุณหภูมิ 1 °C",
     },
   };
 }

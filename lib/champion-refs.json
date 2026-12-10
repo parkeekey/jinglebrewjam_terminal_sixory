@@ -1,0 +1,253 @@
+{
+  "orea-v4": {
+    "doseG": 17,
+    "waterG": 270,
+    "tempC": 93,
+    "totalSec": null,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "60 g",
+        "valve": null
+      },
+      {
+        "at": "0:30",
+        "toG": "60 g",
+        "valve": null
+      },
+      {
+        "at": "1:20",
+        "toG": "50 g",
+        "valve": null
+      },
+      {
+        "at": "2:00",
+        "toG": "100 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "aeropress": {
+    "doseG": 30,
+    "waterG": 120,
+    "tempC": 82,
+    "totalSec": null,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "120 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "v60-02": {
+    "doseG": 20,
+    "waterG": 300,
+    "tempC": 93,
+    "totalSec": 210,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "60 g",
+        "valve": null
+      },
+      {
+        "at": "0:45",
+        "toG": "60 g",
+        "valve": null
+      },
+      {
+        "at": "1:30",
+        "toG": "60 g",
+        "valve": null
+      },
+      {
+        "at": "2:15",
+        "toG": "60 g",
+        "valve": null
+      },
+      {
+        "at": "2:45",
+        "toG": "60 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "origami-m": {
+    "doseG": 15,
+    "waterG": 245,
+    "tempC": 94,
+    "totalSec": 150,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "45 g",
+        "valve": null
+      },
+      {
+        "at": "1:00",
+        "toG": "100 g",
+        "valve": null
+      },
+      {
+        "at": "2:00",
+        "toG": "100 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "orea-z1": {
+    "doseG": 12,
+    "waterG": 200,
+    "tempC": 92,
+    "totalSec": null,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "50 g",
+        "valve": null
+      },
+      {
+        "at": "0:40",
+        "toG": "70 g",
+        "valve": null
+      },
+      {
+        "at": "1:20",
+        "toG": "80 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "v60-switch-02": {
+    "doseG": 15,
+    "waterG": 200,
+    "tempC": 92,
+    "totalSec": 130,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "100 g",
+        "valve": "open"
+      },
+      {
+        "at": "1:00",
+        "toG": "100 g",
+        "valve": "closed"
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "kalita-185": {
+    "doseG": 15,
+    "waterG": 230,
+    "tempC": 85,
+    "totalSec": 140,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "0:30",
+        "toG": "90 g",
+        "valve": null
+      },
+      {
+        "at": "1:00",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "1:20",
+        "toG": "40 g",
+        "valve": null
+      },
+      {
+        "at": "1:40",
+        "toG": "40 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "mugen-02": {
+    "doseG": 25,
+    "waterG": 300,
+    "tempC": 93,
+    "totalSec": 90,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "300 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  },
+  "v60-neo-02": {
+    "doseG": 20,
+    "waterG": 300,
+    "tempC": 96,
+    "totalSec": null,
+    "pours": [
+      {
+        "at": "0:00",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "0:30",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "0:45",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "1:00",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "1:15",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "1:30",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "1:45",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "2:00",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "2:15",
+        "toG": "30 g",
+        "valve": null
+      },
+      {
+        "at": "2:30",
+        "toG": "30 g",
+        "valve": null
+      }
+    ],
+    "source": "pourist.app"
+  }
+}

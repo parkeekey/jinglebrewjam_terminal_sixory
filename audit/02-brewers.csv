@@ -1,0 +1,14 @@
+﻿id,name,short,class,method,cups,maxWater_ml,maxDose_g,gooseneck,paper,requires,handling,flow,technique,forgiveness,material_suggested,material_rec,material_has,material_source,champion_ref,times_suggested_of_20,slots_seen
+v60-02,Hario V60 02,V60 02,CONICAL,percolation,1–2,500,22,yes,V60 02,gooseneck / scale 0.1g / timer / filter 02,10,9,9,4,PLASTIC (AS resin),PLASTIC,PLASTIC CERAMIC GLASS METAL,brewers-database.md,yes,48,MAX_CONTROL BALANCED
+mugen-02,Hario V60 Mugen 02,MUGEN 02,CONICAL,percolation,1–2,480,24,no,V60 02,scale 0.1g / timer / filter 02,5,5,3,8,PLASTIC (AS resin),PLASTIC,PLASTIC CERAMIC,brewers-database.md,yes,0,
+mugen-switch-02,Hario Mugen x Switch 02,MUGEN SW,CONICAL,hybrid,1,220,15,no,V60 02,scale 0.1g / timer / filter 02,4,4,3,9,AS resin + SILICONE BASE,PLASTIC,PLASTIC CERAMIC,brewers-database.md,no,4,BALANCED
+v60-switch-02,Hario V60 Switch 02,SWITCH 02,CONICAL,hybrid,1,220,15,no,V60 02,scale 0.1g / timer / filter 02,6,6,5,8,CERAMIC,CERAMIC,CERAMIC GLASS,brewers-database.md,yes,12,BALANCED
+v60-neo-02,Hario V60 Neo 02,NEO 02,CONICAL,percolation,1–2,500,22,yes,V60 02,gooseneck / scale 0.1g / timer / filter 02,8,10,7,6,TRITAN,PLASTIC,PLASTIC,brewers-database.md,yes,21,BALANCED
+origami-m,Origami M,ORIGAMI M,CONICAL,percolation,2–4,520,24,yes,V60 02 / Kalita 185,gooseneck / scale 0.1g / timer / filter 02 หรือ wave 185,8,9,8,5,PORCELAIN (Mino-yaki),CERAMIC,CERAMIC PLASTIC,brewers-database.md,yes,0,
+kalita-185,Kalita Wave 185,KALITA 185,FLAT,percolation,2–4,700,30,yes,wave 185,gooseneck / scale 0.1g / timer / filter wave 185,4,4,4,9,CERAMIC หรือ GLASS,CERAMIC,CERAMIC GLASS METAL,brewers-database.md,yes,8,BALANCED
+orea-v4,Orea V4 Wide,OREA V4,FLAT,percolation,2–4,600,36,yes,wave 185 / flat + Negotiator,gooseneck / scale 0.1g / timer / filter 185 + Negotiator,7,7,7,6,NOT_IN_DATA,,,NOT_IN_DATA,yes,15,MAX_CONTROL
+orea-z1,Orea Z1,OREA Z1,FLAT,percolation,1,320,18,yes,SIBARIST Z1,gooseneck / scale 0.1g / timer / SIBARIST Z1,4,5,5,8,NOT_IN_DATA,,,NOT_IN_DATA,yes,0,
+clever-l,Clever Dripper L,CLEVER L,WEDGE,hybrid,2,540,25,no,cone #4,scale 0.1g / timer / filter #4,3,3,2,10,PLASTIC (BPA-free / Tritan),PLASTIC,PLASTIC,brewers-database.md,no,48,MOST_FORGIVING
+gx2-v2,GX2 V2,GX2 V2,CONICAL,vacuum-siphon,2–4,600,30,yes,V60 02 / disc 155–185,gooseneck / scale 0.1g / timer / filter 02,6,9,6,7,TRITAN,PLASTIC,PLASTIC,brewers-database.md,no,40,ALTERNATE_METHOD
+aeropress,AeroPress,AEROPRESS,TUBE,pressure,1,250,20,no,disc ~63 mm,scale 0.1g / timer / filter 63 mm,7,6,6,8,PLASTIC (Original / Clear),PLASTIC,PLASTIC METAL,brewers-database.md,yes,20,ALTERNATE_METHOD
+hoop,Ceado Hoop,HOOP,RADIAL,radial,1–2,320,20,no,disc 62 mm,scale 0.1g / timer / disc 62 mm / แก้วปากกว้าง,2,3,1,10,NOT_IN_DATA,,,NOT_IN_DATA,no,24,BALANCED MOST_FORGIVING

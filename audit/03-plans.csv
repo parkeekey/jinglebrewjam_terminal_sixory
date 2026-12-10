@@ -1,0 +1,11 @@
+﻿level,dose_g,water_g,ratio,temp_c,grind,clicks,bloom,total,pour_no,pour_at,cumulative_g,added_g,pour_sec_at_5gps,pour_rate_band_gps,drain_est_sec,measured
+beginner,20,320,16,91,medium,20–22 clicks (C40),50 g / 40 s,2:30–3:00,1,0:45,144,144,29,4-6,26,NOT_MEASURED
+beginner,20,320,16,91,medium,20–22 clicks (C40),50 g / 40 s,2:30–3:00,2,1:40,320,176,35,4-6,26,NOT_MEASURED
+pro,20,320,16,91,medium,20–22 clicks (C40),50 g / 40 s,2:45–3:10,1,0:45,112,112,22,4-6,26,NOT_MEASURED
+pro,20,320,16,91,medium,20–22 clicks (C40),50 g / 40 s,2:45–3:10,2,1:20,218,106,21,4-6,26,NOT_MEASURED
+pro,20,320,16,91,medium,20–22 clicks (C40),50 g / 40 s,2:45–3:10,3,1:55,320,102,20,4-6,26,NOT_MEASURED
+competition,20,320,16,91,medium,20–22 clicks (C40),50 g / 45 s,2:30–2:50,1,0:40,96,96,19,4-6,26,NOT_MEASURED
+competition,20,320,16,91,medium,20–22 clicks (C40),50 g / 45 s,2:30–2:50,2,1:00,160,64,13,4-6,26,NOT_MEASURED
+competition,20,320,16,91,medium,20–22 clicks (C40),50 g / 45 s,2:30–2:50,3,1:20,224,64,13,4-6,26,NOT_MEASURED
+competition,20,320,16,91,medium,20–22 clicks (C40),50 g / 45 s,2:30–2:50,4,1:40,282,58,12,4-6,26,NOT_MEASURED
+competition,20,320,16,91,medium,20–22 clicks (C40),50 g / 45 s,2:30–2:50,5,2:00,320,38,8,4-6,26,NOT_MEASURED
