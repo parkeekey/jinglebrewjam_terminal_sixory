@@ -4,32 +4,43 @@ import { useEffect, useRef, useState } from "react";
 import { SCORE_FIELDS, type TasteScores } from "../../lib/foundation";
 
 /**
- * Cupping setup drawn in ASCII and revealed bottom-up, one row per tick —
- * the same 170ms rhythm as the Christmas tree intro.
- * Once complete the steam keeps breathing slowly.
+ * Cupping setup drawn in ASCII: three cupping bowls on the table, one spoon
+ * standing in each, steam breathing above. Revealed bottom-up, one row per tick
+ * — the same 170ms rhythm as the Christmas tree intro.
  */
 
 const STEP_MS = 170; // same speed as the tree intro
 
+// every cell is exactly 9 characters wide, so the three cups can never drift
+const GAP = "    ";
+const row = (...cells: string[]) => cells.join(GAP);
+
+const SPOON_HEAD = "    o    ";
+const SPOON_STEM = "    |    ";
+const BOWL_RIM = ".-------.";
+const BOWL_TOP = "/       \\";
+const BOWL_WATER = "| ~~~~~ |";
+const BOWL_LOW = "\\       /";
+const BOWL_BASE = " '-----' ";
+
 const STEAM_A = [
-  "        (   )   (   )   (   )",
-  "         (   )   (   )   (   )",
+  row("   ( )   ", "   ( )   ", "   ( )   "),
+  row("  (   )  ", "  (   )  ", "  (   )  "),
 ];
 const STEAM_B = [
-  "       (   )    (   )    (   )",
-  "        (   )    (   )    (   )",
+  row("  ( )    ", "  ( )    ", "  ( )    "),
+  row("   (   ) ", "   (   ) ", "   (   ) "),
 ];
 
 // top → bottom; revealed from the last line upward
 const BODY = [
-  "   __________________________________",
-  "  /                                  \\",
-  " |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    |",
-  " |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    |      ___",
-  "  \\                                  /    _/   \\_",
-  "   \\________________________________/    |       |",
-  "         \\____________________/           \\_____/",
-  "        (______________________)",
+  row(SPOON_HEAD, SPOON_HEAD, SPOON_HEAD),
+  row(SPOON_STEM, SPOON_STEM, SPOON_STEM),
+  row(BOWL_RIM, BOWL_RIM, BOWL_RIM),
+  row(BOWL_TOP, BOWL_TOP, BOWL_TOP),
+  row(BOWL_WATER, BOWL_WATER, BOWL_WATER),
+  row(BOWL_LOW, BOWL_LOW, BOWL_LOW),
+  row(BOWL_BASE, BOWL_BASE, BOWL_BASE),
 ];
 
 const TOTAL_ROWS = BODY.length + STEAM_A.length;
@@ -86,6 +97,9 @@ export function CupArt({ onDone }: { onDone?: () => void }) {
       title={onDone ? "แตะเพื่อข้าม" : undefined}
     >
       <div className="text-[9px] tracking-[0.28em] text-[#00ff41]/35">CUPPING · SENSORY INTAKE</div>
+      <div className="mt-1 text-[8px] tracking-[0.22em] text-[#00ff41]/25 sm:text-[9px]">
+        THREE CUPS · ONE SPOON EACH
+      </div>
 
       <pre className="mt-4 overflow-visible text-[9px] leading-[1.2] text-[#00ff41]/70 sm:text-[11px]">
         {[0, 1]
