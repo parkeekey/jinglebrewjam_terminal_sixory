@@ -178,7 +178,7 @@ export function BrewTimer({
                 >
                   {"\u2192"} {nextPourLabel ?? "POUR"}
                   {nextPourG != null ? ` \u00b7 +${nextPourG} g` : ""}
-                  {nextPourInSec <= 10 ? " \u00b7 ????????" : ""}
+                  {nextPourInSec <= 10 ? " \u00b7 เตรียมเท" : ""}
                 </div>
               ) : null}
               <div className="flex items-baseline justify-between gap-2">

@@ -1347,7 +1347,7 @@ function Result({
             {draftDirty && <span className="text-[9px] text-[#ffd23f]/70">draft changed</span>}
           </div>
           <p className="mt-2 text-[10px] text-[#00ff41]/40">
-            ??????????? ?????? CONFIRM ????????????
+            แก้ร่างก่อน แล้วกด CONFIRM จึงคำนวณใหม่
           </p>
         </div>
       )}
