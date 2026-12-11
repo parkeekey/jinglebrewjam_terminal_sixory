@@ -1,0 +1,8 @@
+﻿{
+    "project":  "jingle brew jam 3 - 2026",
+    "stack":  "nextjs-ts",
+    "check":  "npx tsc --noEmit --pretty false",
+    "build":  "npm run build",
+    "masterEngine":  "C:\\Users\\wwwpa\\Downloads\\AI brain\\aid.ps1",
+    "createdAt":  "2026-12-12 00:26:58"
+}

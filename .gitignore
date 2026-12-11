@@ -8,3 +8,17 @@ build
 
 # local photos - not published
 *.jpg
+
+# Local AI & temp dumps
+project_context.txt
+repomix-output.xml
+temp.txt
+temp_serve/
+.opencode/
+.claude/
+.continue/
+.agents/
+AI_Solution_Hub.md
+opencode.json
+start-server.bat
+

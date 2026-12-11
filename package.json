@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "dev:clean": "npx kill-port 3000 && next dev",
+    "pack": "powershell -ExecutionPolicy Bypass -File .opencode/grab-pack.ps1"
   },
   "dependencies": {
     "next": "latest",
@@ -13,11 +15,14 @@
     "react-dom": "latest"
   },
   "devDependencies": {
-    "typescript": "latest",
+    "@tailwindcss/postcss": "latest",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "oxlint": "^1.97.0",
+    "react-grab": "^0.2.0",
     "tailwindcss": "latest",
-    "@tailwindcss/postcss": "latest"
+    "typescript": "latest"
   }
 }
