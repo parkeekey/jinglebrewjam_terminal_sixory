@@ -1114,7 +1114,8 @@ function Result({
     const isLast = activeIndex === timeline.length - 1;
     const drain = drainOf(row, activeIndex);
     const drainEnd = row.fromSec + (drain ?? 0);
-    if (drain != null && elapsedSec < drainEnd) {
+    const hasNextPour = timeline.slice(activeIndex + 1).some((r, j) => addedOf(activeIndex + 1 + j) > 0);
+    if (drain != null && elapsedSec < drainEnd && hasNextPour) {
       deliveryInSec = Math.max(0, drainEnd - elapsedSec);
       deliveryTotalSec = drain;
     } else if (!isLast && elapsedSec >= row.toSec - 3) {
