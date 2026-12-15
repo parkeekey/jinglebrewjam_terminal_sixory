@@ -23,8 +23,10 @@ import { encodeShare } from "../../lib/share";
 import { ShareBlock } from "./share";
 import { EquipmentPick } from "./equipment";
 import { OraclePick } from "./oracle";
-import { skillFromMode } from "../../lib/oracle";
+import { skillFromMode, tasteKeyOf } from "../../lib/oracle";
 import { BrewTimer } from "./brew-timer";
+import { tuneFrom, type Tuning } from "../../lib/sensory";
+import { crossRef, grindMicrons, GRINDERS } from "../../lib/grinders";
 import {
   agitationOf,
   dialInSweet,
@@ -470,7 +472,12 @@ export function BrewFlow({
   initialPouring?: boolean;
   onHome: () => void;
 }) {
-  const basePrefs: Prefs = initialPrefs ?? { taste: "balanced", strength: "medium" };
+  // A profile means the cup was already tasted — either just now (TasteForm saves
+  // and lands here) or picked from the list. In that case the "ใช้ผลชิมจากไหน?"
+  // question is the same question twice, so it is skipped and the taste tone is
+  // read from the profile instead of asking again.
+  const basePrefs: Prefs =
+    initialPrefs ?? { taste: tasteKeyOf(initialProfile) ?? "balanced", strength: "medium" };
   const [mode, setMode] = useState<Level | null>(initialMode);
   const [profile, setProfile] = useState<TasteProfile | null>(initialProfile);
   const [step, setStep] = useState<Step>(initialBrewer ? "result" : "mode");
@@ -506,6 +513,11 @@ export function BrewFlow({
         <p className="mt-2 text-[12px] leading-5 text-[#00ff41]/55">
           ถามก่อนเพื่อปรับคำแนะนำให้เหมาะกับคุณ
         </p>
+        {profile && (
+          <p className="mt-2 rounded border border-[#00ff41]/20 px-2 py-1 text-[10px] text-[#00ff41]/60">
+            ▸ ใช้ผลชิมที่ชิมไว้แล้ว: <span className="text-[#00ff41]">{profile.label}</span>
+          </p>
+        )}
         <div className="mt-5 flex flex-col gap-2">
           {(
             [
@@ -534,7 +546,9 @@ export function BrewFlow({
                 onClick={() => {
                   // tap 1 = highlight, tap 2 (same card) = confirm and continue
                   if (on) {
-                    setStep("source");
+                    // a profile already holds the tasting result → skip the
+                    // "ใช้ผลชิมจากไหน?" question, it would ask the same thing twice
+                    setStep(profile ? "prefs" : "source");
                   } else {
                     setMode(id);
                   }
@@ -574,6 +588,8 @@ export function BrewFlow({
               key={p.id}
               onClick={() => {
                 setProfile(p);
+                // the cup is already tasted — carry its tone into the prefs step
+                setPrefs((prev) => ({ ...prev, taste: tasteKeyOf(p) ?? prev.taste }));
                 setStep("prefs");
               }}
             >
@@ -587,6 +603,7 @@ export function BrewFlow({
           <Btn
             onClick={() => {
               setProfile(null);
+              setPrefs((prev) => ({ ...prev, taste: "balanced" }));
               setStep("prefs");
             }}
           >
@@ -639,10 +656,20 @@ export function BrewFlow({
 
         {profile && (
           <div className="mt-4 rounded border border-[#00ff41]/20 p-3 text-[11px] text-[#00ff41]/70">
-            ใช้โปรไฟล์: <span className="text-[#00ff41]">{profile.label}</span>
-            {profile.descriptors.length > 0 && (
-              <span className="text-[#00ff41]/45"> · {profile.descriptors.join(", ")}</span>
-            )}
+            <div className="flex items-start justify-between gap-2">
+              <span>
+                ใช้โปรไฟล์: <span className="text-[#00ff41]">{profile.label}</span>
+                {profile.descriptors.length > 0 && (
+                  <span className="text-[#00ff41]/45"> · {profile.descriptors.join(", ")}</span>
+                )}
+              </span>
+              <button
+                onClick={() => setStep("source")}
+                className="shrink-0 rounded border border-[#00ff41]/25 px-1.5 py-0.5 text-[9px] text-[#00ff41]/50"
+              >
+                เปลี่ยนผลชิม
+              </button>
+            </div>
           </div>
         )}
 
@@ -661,7 +688,7 @@ export function BrewFlow({
           </Btn>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Btn onClick={() => setStep("source")}>← ย้อนกลับ</Btn>
+          <Btn onClick={() => setStep(profile ? "mode" : "source")}>← ย้อนกลับ</Btn>
           <Btn onClick={onHome}>← กลับหน้าหลัก</Btn>
         </div>
       </div>
@@ -840,6 +867,54 @@ function ChampionRefBlock({ brewerId }: { brewerId: string | null }) {
   );
 }
 
+function GrindCrossRef({ grind }: { grind: string }) {
+  const um = grindMicrons(grind);
+  const [pick, setPick] = useState<string>("c40");
+  if (um == null) return null;
+  const rows = crossRef(um);
+
+  return (
+    <div className="mt-3 rounded border border-[#7fd1ff]/25 bg-[#7fd1ff]/5 p-2 text-[10px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="tracking-[0.15em] text-[#7fd1ff]/80">GRIND · MICRON CROSS-REF</span>
+        <span className="font-mono text-[#7fd1ff]">
+          {um} µm · {grind}
+        </span>
+      </div>
+
+      <div className="mt-1.5 space-y-0.5">
+        {rows.map(({ grinder, setting }) => {
+          const active = grinder.id === pick;
+          return (
+            <button
+              key={grinder.id}
+              onClick={() => setPick(grinder.id)}
+              title={`${grinder.band}${grinder.caveat ? ` · ${grinder.caveat}` : ""}`}
+              className={`flex w-full items-baseline justify-between gap-2 rounded px-1 py-0.5 text-left transition-colors ${
+                active
+                  ? "bg-[#7fd1ff]/15 text-[#d8f0ff]"
+                  : "text-[#7fd1ff]/45 hover:bg-[#7fd1ff]/10 hover:text-[#7fd1ff]/80"
+              }`}
+            >
+              <span className="truncate">{grinder.name}</span>
+              <span className="shrink-0 font-mono tabular-nums text-[#7fd1ff]">{setting}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mt-1.5 border-t border-[#7fd1ff]/15 pt-1 text-[9px] leading-4 text-[#7fd1ff]/55">
+        {GRINDERS.find((g) => g.id === pick)?.band}
+      </p>
+      <p className="mt-0.5 text-[9px] leading-4 text-[#7fd1ff]/35">
+        µm เป็นค่า nominal ของช่องบด ไม่ใช่ผลร่อน · C40 ≈ 30 µm/click · Sculptor 064S 235–1035 µm,
+        078S 235–1235 µm · Mazzer Omega 33 µm/click, Omega X 11 µm/click · คลิก/เบอร์ของแต่ละเครื่องไม่เท่ากัน
+        ให้เริ่มที่ค่านี้แล้วขยับ 1–2 สเตปตามรส
+      </p>
+    </div>
+  );
+}
+
 function Result({
   mode,
   onLevel,
@@ -889,6 +964,17 @@ function Result({
     running: false,
     stoppedAt: null,
   });
+  // Bad-taste defects picked after tasting. `badTaste` is only the selection —
+  // nothing touches the recipe until Parkee presses CONFIRM (`appliedTaste`).
+  const [badTaste, setBadTaste] = useState<string[]>([]);
+  const [appliedTaste, setAppliedTaste] = useState<string[]>([]);
+  const tune = useMemo(() => tuneFrom(appliedTaste), [appliedTaste]);
+  const preview = useMemo(() => tuneFrom(badTaste), [badTaste]);
+  const onBadTaste = useCallback((ids: string[]) => {
+    setBadTaste(ids);
+    // clearing every chip means "no defect" → go back to the original recipe
+    if (ids.length === 0) setAppliedTaste([]);
+  }, []);
   const onTimerState = useCallback(
     (s: { ms: number; running: boolean; stoppedAt: number | null }) => setTimer(s),
     []
@@ -909,9 +995,35 @@ function Result({
     [profile, prefs, doseG, ratio, tempC, mode]
   );
 
+  // Bad-taste dial-in: rebuild the same recipe with the sensory corrections
+  // layered on top of the user's dose/ratio/temp, then fit it to the brewer.
+  // Applied only after CONFIRM; `previewRecipe` is what the panel proposes.
+  const withTune = useCallback(
+    (t: Tuning) => {
+      if (t.reasons.length === 0) return baseRecipe;
+      const c = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+      return brew(
+        profile,
+        prefs,
+        {
+          doseG: baseRecipe.doseG,
+          ratio: Math.round(c(baseRecipe.ratio + t.dRatio, 12, 19)),
+          tempC: Math.round(c(baseRecipe.tempC + t.dTemp, 84, 96)),
+          grindShift: t.dGrind,
+          bloomExtraSec: t.dBloom,
+        },
+        mode
+      );
+    },
+    [baseRecipe, profile, prefs, mode]
+  );
+
+  const tunedRecipe = useMemo(() => withTune(tune), [withTune, tune]);
+  const previewRecipe = useMemo(() => withTune(preview), [withTune, preview]);
+
   // A 200–250 ml brewer must still work: scale the dose down instead of hiding
   // the device or printing a 320 g recipe that would overflow it.
-  const fit = useMemo(() => fitToBrewer(baseRecipe, brewer), [baseRecipe, brewer]);
+  const fit = useMemo(() => fitToBrewer(tunedRecipe, brewer), [tunedRecipe, brewer]);
   const recipe = fit.recipe;
 
   // PRO ADJUST sliders work on a draft; nothing is recalculated until CONFIRM.
@@ -985,11 +1097,15 @@ function Result({
   );
 
   let deliveryInSec: number | null = null;
+  let deliveryTotalSec: number | null = null;
   let readyInSec: number | null = null;
   let flowText: string | null = null;
   let nextPourInSec: number | null = null;
   let nextPourLabel: string | null = null;
+  let nextPourAt: string | null = null;
   let nextPourG: number | null = null;
+  let nextPourWater: number | null = null;
+  let nextPourPct: number | null = null;
   let nextPourSecMin: number | null = null;
   let nextPourSecMax: number | null = null;
   let nextPourDeliverySec: number | null = null;
@@ -1000,6 +1116,7 @@ function Result({
     const drainEnd = row.fromSec + (drain ?? 0);
     if (drain != null && elapsedSec < drainEnd) {
       deliveryInSec = Math.max(0, drainEnd - elapsedSec);
+      deliveryTotalSec = drain;
     } else if (!isLast && elapsedSec >= row.toSec - 3) {
       readyInSec = Math.max(0, row.toSec - elapsedSec);
     }
@@ -1015,7 +1132,10 @@ function Result({
     if (nextPourIdx >= 0) {
       nextPourInSec = Math.max(0, timeline[nextPourIdx].fromSec - elapsedSec);
       nextPourLabel = timeline[nextPourIdx].label;
+      nextPourAt = timeline[nextPourIdx].fromT;
       nextPourG = addedOf(nextPourIdx);
+      nextPourWater = timeline[nextPourIdx].g;
+      nextPourPct = timeline[nextPourIdx].pct;
       // How long that pour takes: grams ÷ the 4–6 g/s band, and how long the
       // water keeps falling through afterwards (DELIVERY).
       nextPourSecMin = pourSeconds(nextPourG, mode, rate.max);
@@ -1024,6 +1144,35 @@ function Result({
       nextPourDeliverySec = drain;
     }
   }
+
+  // The step that owns the clock right now (before START it is step 0 at 00:00),
+  // so the timer can say: STEP this · เท +X ml · at mm:ss.
+  const clockIdx = Math.min(Math.max(0, started ? activeIndex : 0), Math.max(0, timeline.length - 1));
+  const curRow = timeline[clockIdx];
+  const curLabel = curRow?.label ?? null;
+  const curMl = curRow ? addedOf(clockIdx) : null;
+  const curWater = curRow?.g ?? null;
+  const curFrom = curRow?.fromT ?? null;
+  const curTo = curRow?.toT ?? null;
+  const curRemainSec = curRow ? Math.max(0, curRow.toSec - elapsedSec) : null;
+  const curDurSec = curRow?.dur ?? null;
+  const nextInTotalSec = activeIndex >= 0 ? timeline[activeIndex].dur : null;
+  const curPours = activeIndex >= 0 && addedOf(activeIndex) > 0;
+  const finished =
+    timer.stoppedAt !== null ||
+    (activeIndex >= 0 && activeIndex === timeline.length - 1 && elapsedSec >= doneSec);
+
+  // Bad-taste panel state: preview until CONFIRM, then the applied recipe.
+  const pendingTaste = badTaste.join("|") !== appliedTaste.join("|");
+  const previewMode = pendingTaste && badTaste.length > 0;
+  const showDialIn = badTaste.length > 0 || appliedTaste.length > 0;
+  const shownRecipe = previewMode ? previewRecipe : recipe;
+  const shownReasons = previewMode ? preview.reasons : tune.reasons;
+  const confirmTaste = () => setAppliedTaste(badTaste);
+  const clearTaste = () => {
+    setBadTaste([]);
+    setAppliedTaste([]);
+  };
 
   const shareToken = useMemo(
     () =>
@@ -1149,6 +1298,8 @@ function Result({
         <Readout label="TOTAL" value={plan?.total ?? recipe.total} />
       </div>
 
+      <GrindCrossRef grind={recipe.grind} />
+
       {fit.note && (
         <p className="mt-2 rounded border border-[#ffd23f]/40 bg-[#ffd23f]/5 px-2 py-1.5 text-[10px] text-[#ffd23f]/80">
           ⚠ {fit.note}
@@ -1196,11 +1347,12 @@ function Result({
         <table className="mt-2 w-full table-fixed border-collapse text-[11px]">
           <thead>
             <tr className="text-[9px] tracking-wider text-[#00ff41]/40">
-              <th className="w-[24%] pb-1 text-left font-normal">STEP</th>
-              <th className="w-[18%] pb-1 text-left font-normal">TIME</th>
-              <th className="w-[18%] pb-1 text-right font-normal">POUR</th>
-              <th className="w-[12%] pb-1 text-right font-normal">DRAIN</th>
-              <th className="w-[15%] pb-1 text-right font-normal">WATER</th>
+              <th className="w-[22%] pb-1 text-left font-normal">STEP</th>
+              <th className="w-[15%] pb-1 text-left font-normal">TIME</th>
+              <th className="w-[15%] pb-1 text-right font-normal">เทน้ำ</th>
+              <th className="w-[11%] pb-1 text-right font-normal">POUR</th>
+              <th className="w-[10%] pb-1 text-right font-normal">DRAIN</th>
+              <th className="w-[14%] pb-1 text-right font-normal">WATER</th>
               <th className="w-[13%] pb-1 text-right font-normal">IN</th>
             </tr>
           </thead>
@@ -1266,7 +1418,20 @@ function Result({
                     {active && <span className={`ml-1 text-[8px] ${p.dim}`}>◀ NOW</span>}
                   </td>
                   <td className={`whitespace-nowrap py-1.5 text-[10px] transition-colors duration-1000 ${lit ? p.dim : "text-[#00ff41]/55"}`}>
-                    {row.fromT}–{row.toT}
+                    <span className="block text-[11px] leading-4">{row.fromT}</span>
+                    <span className="block text-[8px] leading-3 opacity-60">→ {row.toT}</span>
+                  </td>
+                  <td className={`py-1.5 text-right transition-colors duration-1000 ${lit ? p.text : "text-[#7fd1ff]"}`}>
+                    {addedOf(i) > 0 ? (
+                      <>
+                        <span className="block font-mono text-[12px] leading-4">
+                          +{addedOf(i)} ml
+                        </span>
+                        <span className="block text-[8px] leading-3 opacity-55">เติมในสเตปนี้</span>
+                      </>
+                    ) : (
+                      <span className="text-[10px] text-[#7fd1ff]/30">—</span>
+                    )}
                   </td>
                   <td className={`py-1.5 text-right transition-colors duration-1000 ${lit ? p.dim : "text-[#7fd1ff]/80"}`}>
                     {addedOf(i) > 0 ? (
@@ -1284,7 +1449,7 @@ function Result({
                     {drain != null ? `~${drain}s` : <span className="text-[#7fd1ff]/30">—</span>}
                   </td>
                   <td className={`py-1.5 text-right text-[11px] transition-colors duration-1000 ${lit ? p.text : "text-[#00ff41]/80"}`}>
-                    {row.g > 0 ? `${row.g} g` : "—"}
+                    {row.g > 0 ? `${row.g} ml` : "—"}
                   </td>
                   <td className={`py-1.5 text-right text-[11px] transition-colors duration-1000 ${lit ? p.text : "text-[#00ff41]"}`}>
                     {row.g > 0 ? `${row.pct}%` : ""}
@@ -1297,7 +1462,9 @@ function Result({
         <p className="mt-2 text-[10px] text-[#00ff41]/35">
           เหลือง = BLOOM · เขียว = เท · แดง = จบ · ไฮไลต์ตามเวลาจับจริง (transition 1s)
           <br />
-          WATER = น้ำสะสม · IN = % ของน้ำทั้งหมด
+          TIME = เวลานับจาก 00:00 (เริ่มสเตป → จบสเตป)
+          <br />
+          เทน้ำ = ml ที่ต้องเติมในสเตปนั้น · WATER = น้ำสะสม · IN = % ของน้ำทั้งหมด
           <br />
           POUR = เวลาที่ใช้เทในขั้นนั้น ที่อัตรา {rate.min}–{rate.max} g/s (ตามระดับสูตร)
           <br />
@@ -1318,13 +1485,103 @@ function Result({
         deliveryInSec={started ? deliveryInSec : null}
         flowText={started ? flowText : null}
         nextPourLabel={started ? nextPourLabel : null}
+        nextPourAt={started ? nextPourAt : null}
         nextPourInSec={started ? nextPourInSec : null}
         nextPourG={started ? nextPourG : null}
+        nextPourWater={started ? nextPourWater : null}
+        nextPourPct={started ? nextPourPct : null}
         nextPourSecMin={started ? nextPourSecMin : null}
         nextPourSecMax={started ? nextPourSecMax : null}
         nextPourDeliverySec={started ? nextPourDeliverySec : null}
         overSec={overSec}
+        badTaste={badTaste}
+        onBadTaste={onBadTaste}
+        curLabel={curLabel}
+        curMl={curMl}
+        curWater={curWater}
+        curFrom={curFrom}
+        curTo={curTo}
+        curRemainSec={started ? curRemainSec : null}
+        curDurSec={curDurSec}
+        deliveryTotalSec={started ? deliveryTotalSec : null}
+        nextInTotalSec={started ? nextInTotalSec : null}
+        curPours={curPours}
+        finished={finished}
+        totalWater={recipe.waterG}
       />
+
+      {showDialIn && (
+        <div
+          className={`mt-3 rounded border p-2 text-[10px] ${
+            previewMode
+              ? "border-[#ffd23f]/50 bg-[#ffd23f]/5"
+              : "border-[#ff9f43]/45 bg-[#ff9f43]/5"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`tracking-[0.15em] ${
+                previewMode ? "text-[#ffd23f]" : "text-[#ff9f43]"
+              }`}
+            >
+              {previewMode ? "AUTO DIAL-IN · เสนอสูตรใหม่ (ยังไม่ใช้)" : "AUTO DIAL-IN · ใช้สูตรใหม่แล้ว"}
+            </span>
+            <button
+              onClick={clearTaste}
+              className="rounded border border-[#ff9f43]/40 px-1.5 py-0.5 text-[9px] tracking-[0.12em] text-[#ff9f43]/80"
+            >
+              ↺ ล้าง
+            </button>
+          </div>
+          <div
+            className={`mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[10px] ${
+              previewMode ? "text-[#ffd23f]/90" : "text-[#ff9f43]/90"
+            }`}
+          >
+            <span>
+              TEMP {baseRecipe.tempC} → <b>{shownRecipe.tempC} °C</b>
+            </span>
+            <span>
+              RATIO 1:{baseRecipe.ratio} → <b>1:{shownRecipe.ratio}</b>
+            </span>
+            <span>
+              GRIND {baseRecipe.grind} → <b>{shownRecipe.grind}</b>
+            </span>
+            <span>
+              BLOOM {baseRecipe.bloom} → <b>{shownRecipe.bloom}</b>
+            </span>
+          </div>
+          <ul className={`mt-1.5 space-y-0.5 ${previewMode ? "text-[#ffd23f]/80" : "text-[#ff9f43]/80"}`}>
+            {shownReasons.map((r) => (
+              <li key={r.id}>
+                · {r.th} <span className="opacity-60">({r.en})</span> → {r.fix}
+              </li>
+            ))}
+          </ul>
+
+          {previewMode ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <button
+                onClick={confirmTaste}
+                className="rounded border border-[#ffd23f] bg-[#ffd23f]/20 px-2.5 py-1 text-[10px] tracking-[0.12em] text-[#ffd23f]"
+              >
+                ✓ CONFIRM · ใช้สูตรนี้
+              </button>
+              <button
+                onClick={() => setBadTaste(appliedTaste)}
+                className="rounded border border-[#00ff41]/30 px-2 py-1 text-[10px] tracking-[0.1em] text-[#00ff41]/60"
+              >
+                ยกเลิก
+              </button>
+            </div>
+          ) : (
+            <p className="mt-1 text-[9px] leading-4 text-[#ff9f43]/50">
+              สูตรที่ใช้อยู่คือสูตรที่ปรับแล้ว · ตาราง timeline และ timer ด้านบนอัปเดตตามแล้ว · เลือก/แก้
+              bad taste เพิ่มแล้วกด CONFIRM อีกครั้งได้
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="mt-3 border-t border-[#00ff41]/15 pt-3 text-[11px]">
         <div className="text-[#00ff41]/50">WHY (จาก rule table)</div>
