@@ -129,7 +129,7 @@ export default function Home() {
           <span className="flex min-w-0 items-center gap-2">
             <span className="hidden sm:inline">JINGLE BREW JAM 3 // 2026</span>
             <span className="shrink-0 rounded border border-[#ffd23f]/60 bg-[#ffd23f]/10 px-1.5 py-0.5 text-[9px] tracking-[0.18em] text-[#ffd23f]">
-              BETA version
+              v 1.0b
             </span>
           </span>
           <span className="max-w-[55%] truncate text-[9px] tracking-[0.15em] text-[#00ff41]/60 sm:max-w-none sm:text-[10px]">
@@ -296,7 +296,7 @@ export default function Home() {
 
         <footer className="mt-10 text-center text-[9px] tracking-[0.18em] text-[#00ff41]/25">
           JINGLE_TERMINAL · sensory in → foundation recipe out · no server ·{" "}
-          <span className="text-[#ffd23f]/45">BETA version</span>
+          <span className="text-[#ffd23f]/45">v 1.0b</span>
         </footer>
       </main>
     </div>
