@@ -111,6 +111,7 @@ export function BrewTimer({
   readyInSec = null,
   deliveryInSec = null,
   flowText = null,
+  paceNote = null,
   nextPourLabel = null,
   nextPourAt = null,
   nextPourInSec = null,
@@ -146,6 +147,11 @@ export function BrewTimer({
   deliveryInSec?: number | null;
   /** pour rate band, e.g. "4–6" (g/s) */
   flowText?: string | null;
+  /**
+   * pace map — คำบอกวิธีเท อ่านก่อนตัวเลข:
+   * [ความสูงหัวกา HIGH/PAR/LOW] [แรงวน EASY/MEDIUM/HARD] [CENTER เฉพาะสูตรจงใจลด turbulence] [เร็ววน SLOW/STEADY/FAST] POUR
+   */
+  paceNote?: string | null;
   nextPourLabel?: string | null;
   /** scheduled clock time of that step, e.g. "01:20" (counted from 00:00) */
   nextPourAt?: string | null;
@@ -301,15 +307,14 @@ export function BrewTimer({
                 </div>
               )}
               <div className="shrink-0 text-right">
-                <div className="font-mono text-[19px] leading-none tabular-nums text-[#7fd1ff]">
+                <div className="font-mono text-[24px] leading-none tabular-nums text-[#7fd1ff]">
                   {curMl != null && curMl > 0 ? `+${curMl} ml` : "—"}
                 </div>
-                <div className="text-[8px] leading-3 text-[#7fd1ff]/50">
+                <div className="mt-0.5 text-[9px] leading-3 text-[#7fd1ff]/50">
                   {curMl != null && curMl > 0 ? "เทในสเตปนี้" : "ไม่ต้องเท"}
-                  {" · "}
-                  <span className="font-mono text-[12px] leading-4 text-[#00ff41]">
-                    น้ำรวม {curWater ?? 0} ml
-                  </span>
+                </div>
+                <div className="font-mono text-[16px] leading-none tabular-nums text-[#00ff41]">
+                  น้ำรวม {curWater ?? 0} / {totalWater ?? "—"} ml
                 </div>
               </div>
             </div>
@@ -374,6 +379,23 @@ export function BrewTimer({
         {/* Column 2: DELIVERY นับถอยหลัง / g/s */}
         <div className="rounded border border-[#00ff41]/15 bg-black/30 p-2 text-[9px] leading-4">
           <div className="text-[8px] tracking-[0.18em] text-[#7fd1ff]/50">DELIVERY TIME · นับถอยหลัง</div>
+          {paceNote && (
+            <div
+              className="mt-1.5 break-words rounded border border-[#ffd23f]/40 bg-[#ffd23f]/10 px-1.5 py-1 text-center text-[15px] font-bold leading-5 tracking-[0.08em] text-[#ffd23f]"
+              title={paceNote}
+            >
+              {paceNote}
+            </div>
+          )}
+          {!finished && nextPourInSec != null && (
+            <div className="mt-1 rounded border border-[#00ff41]/30 bg-[#00ff41]/5 px-1.5 py-0.5 text-center text-[11px] tracking-[0.06em] text-[#00ff41]/85">
+              NEXT POUR READY IN{" "}
+              <span className="font-mono text-[14px] font-bold tabular-nums text-[#00ff41]">
+                {Math.ceil(nextPourInSec)}s
+              </span>
+              {nextPourLabel ? ` · ${nextPourLabel}` : ""}
+            </div>
+          )}
           {finished ? (
             <div className="mt-1 space-y-1 text-[#00ff41]/70">
               <div className="font-mono text-[18px] leading-none tabular-nums text-[#ff6b6b]/80">■ COMPLETE</div>
@@ -387,12 +409,29 @@ export function BrewTimer({
                 {Math.ceil(deliveryInSec)}s
               </div>
               <CountBar value={deliveryInSec} total={deliveryTotalSec} tone="cyan" />
-              <div className="mt-1 text-[9px] text-[#7fd1ff]/55">น้ำกำลังไหลลง (delivery)</div>
+              <div className="mt-1 text-[9px] text-[#7fd1ff]/55">กำลังเทน้ำเข้า (water-in)</div>
+            </div>
+          ) : readyInSec != null ? (
+            // เทน้ำเข้าเสร็จแล้ว แต่ step ยังไม่จบ 100% → รอ (WAIT IN)
+            <div className="mt-1">
+              <div className="text-[8px] tracking-[0.18em] text-[#ffd23f]/60">WAIT IN · รอจบสเตป</div>
+              <div className="font-mono text-[36px] leading-none tabular-nums text-[#ffd23f]">
+                {Math.ceil(readyInSec)}s
+              </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#ffd23f]/15">
+                <div
+                  className="h-full rounded-full bg-[#ffd23f] shadow-[0_0_6px_#ffd23f] transition-all"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (1 - readyInSec / Math.max(1, nextInTotalSec ?? curDurSec ?? 1)) * 100))}%`,
+                  }}
+                />
+              </div>
+              <div className="mt-1 text-[9px] text-[#ffd23f]/60">เทน้ำครบแล้ว · รอจบสเตป</div>
             </div>
           ) : (
             <div className="mt-1">
               <div className="font-mono text-[18px] leading-none tracking-[0.08em] text-[#ff6b6b]/80">
-                {nextLabel || readyInSec != null ? "■ COMPLETE" : "--"}
+                {nextLabel ? "■ COMPLETE" : "--"}
               </div>
               <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#ff6b6b]/15">
                 <div
@@ -402,7 +441,7 @@ export function BrewTimer({
                 />
               </div>
               <div className="mt-1 text-[9px] text-[#00ff41]/45">
-                {nextLabel || readyInSec != null ? "delivery ครบแล้ว" : "รอเริ่มชง"}
+                {nextLabel ? "เทน้ำครบแล้ว" : "รอเริ่มชง"}
               </div>
             </div>
           )}
@@ -432,15 +471,15 @@ export function BrewTimer({
           </div>
           <div className="mt-1 flex items-baseline justify-between gap-2">
             <span className="tracking-[0.12em] text-[#7fd1ff]/45">เทสเต็ปนี้</span>
-            <span className="font-mono text-[18px] leading-none tabular-nums text-[#7fd1ff]">
+            <span className="font-mono text-[22px] leading-none tabular-nums text-[#7fd1ff]">
               {curMl != null && curMl > 0 ? `+${curMl} ml` : "—"}
             </span>
           </div>
           <div className="mt-1 flex items-baseline justify-between gap-2">
             <span className="tracking-[0.12em] text-[#00ff41]/45">น้ำรวม (GOAL)</span>
-            <span className="font-mono text-[15px] leading-none tabular-nums text-[#00ff41]">
+            <span className="font-mono text-[26px] leading-none tabular-nums text-[#00ff41]">
               {curWater ?? 0}
-              <span className="text-[10px] text-[#00ff41]/50"> / {totalWater ?? "—"} ml</span>
+              <span className="text-[13px] text-[#00ff41]/50"> / {totalWater ?? "—"} ml</span>
             </span>
           </div>
           <div className="mt-1 flex items-baseline justify-between gap-2">

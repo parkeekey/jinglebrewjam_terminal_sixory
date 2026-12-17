@@ -479,6 +479,8 @@ export type AgitationPick = {
   how: string;
   why: string;
   ifChanged: string;
+  /** ค่าสำหรับ pace map — noCenter: อุปกรณ์นี้เทไม่ใช่กลาง (pace map จะไม่ใส่ CENTER) */
+  pace?: { noCenter?: true };
 };
 
 export const AGITATION: Record<string, AgitationPick> = {
@@ -559,6 +561,7 @@ export const AGITATION: Record<string, AgitationPick> = {
     how: "เทน้ำทั้งหมดลงรางรอบนอกครั้งเดียว แล้วรอ",
     why: "Hoop กักน้ำไว้ข้างนอกและซึมเข้าหาผงเอง — การคนหรือเทซ้ำจะทำลายข้อดีข้อนี้",
     ifChanged: "ถ้าเทซ้ำหรือคน ต้องบดหยาบขึ้นเพื่อไม่ให้ fines อุดรูข้าง",
+    pace: { noCenter: true }, // "เทลงรางรอบนอก" — ไม่ใช่การเทกลาง
   },
 };
 

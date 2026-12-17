@@ -7,7 +7,6 @@ import {
   emptyScores,
   POUR_RATE,
   pourRateMid,
-  pourSeconds,
   SCORE_FIELDS,
   type Level,
   type Prefs,
@@ -28,9 +27,21 @@ import { BrewTimer } from "./brew-timer";
 import { tuneFrom, type Tuning } from "../../lib/sensory";
 import { crossRef, grindMicrons, GRINDERS } from "../../lib/grinders";
 import {
+  DEFAULT_BREW_VALIDATION_CONFIG,
+  formatFlowRate,
+  paceNoteOf,
+  pourTechniqueOf,
+  recommendPourDurationSec,
+  validatePercolationRecipe,
+  validatePlanSteps,
+  shouldReduceSwirl,
+  type BrewValidationConfig,
+  type NormalizedStep,
+  type PlanStepLike,
+} from "../../lib/brew-validation";
+import {
   agitationOf,
   dialInSweet,
-  deliveryEstimateSec,
   fitToBrewer,
   methodPlan,
   methodSteps,
@@ -769,70 +780,44 @@ type TimelineRow = {
   g: number;
   pct: number;
   kind?: PlanKind;
+  pourSec?: number; // actual pour time (human flow), excludes rest/drawdown
+  restSec?: number; // rest inside the step window
+  flowGps?: number | null; // calculated from water / pourSec
+  flowDeclared?: boolean; // true เฉพาะ flow ที่สูตรระบุจริง (ไม่ใช่ค่าที่โค้ดเดา)
 };
 
-function buildTimeline(r: Recipe): TimelineRow[] {
-  const totalParts = r.total.split(/[–-]/).map((x) => x.trim());
-  const pourEnd = secOf(totalParts[0] ?? "2:45");
-  const doneEnd = secOf(totalParts[1] ?? totalParts[0] ?? "3:00");
+const rowFromNormalized = (s: NormalizedStep, waterG: number): TimelineRow => ({
+  fromSec: s.startSec,
+  toSec: s.endSec,
+  fromT: clock(s.startSec),
+  toT: clock(s.endSec),
+  dur: s.durationSec,
+  label: s.label,
+  g: typeof s.waterG === "number" ? s.waterG : (s.addedG ?? 0),
+  pct: waterG > 0 ? Math.round(((typeof s.waterG === "number" ? s.waterG : (s.addedG ?? 0)) / waterG) * 100) : 0,
+  kind: s.kind as PlanKind | undefined,
+  pourSec: s.pourDurationSec ?? 0,
+  restSec: s.restDurationSec ?? 0,
+  flowGps: s.flowRateGps ?? null,
+  flowDeclared: s.flowDeclared ?? false,
+});
 
-  const bloomG =
-    parseInt(r.bloom.match(/(\d+)\s*g/)?.[1] ?? "", 10) ||
-    Math.round(r.doseG * 2.5);
-
-  const raw: { from: number; to: number; label: string; g: number; kind: PlanKind }[] = [
-    { from: 0, to: secOf(r.pours[0]?.at ?? "0:45"), label: "BLOOM", g: bloomG, kind: "pour" },
-  ];
-
-  r.pours.forEach((p, i) => {
-    const from = secOf(p.at);
-    const to = i + 1 < r.pours.length ? secOf(r.pours[i + 1].at) : pourEnd;
-    raw.push({
-      from,
-      to,
-      label: i === r.pours.length - 1 ? "FINAL POUR" : `POUR ${i + 1}`,
-      g: parseInt(p.toG.replace(/\D/g, ""), 10) || 0,
-      kind: "pour",
-    });
-  });
-
-  raw.push({ from: pourEnd, to: doneEnd, label: "จบกระบวนการ", g: r.waterG, kind: "done" });
-
-  return raw.map((row) => ({
-    fromSec: row.from,
-    toSec: row.to,
-    fromT: clock(row.from),
-    toT: clock(row.to),
-    dur: Math.max(0, row.to - row.from),
-    label: row.label,
-    g: row.g,
-    pct: r.waterG > 0 ? Math.round((row.g / r.waterG) * 100) : 0,
-    kind: row.kind,
-  }));
+function buildTimeline(r: Recipe, config?: Partial<BrewValidationConfig>): TimelineRow[] {
+  return validatePercolationRecipe(r, "percolation", config).steps.map((s) => rowFromNormalized(s, r.waterG));
 }
 
 // Method-specific timeline for every non-percolation device. Uses plan.steps so
 // immersion / pressure / radial methods no longer borrow a drip timeline.
-function buildPlanTimeline(plan: MethodPlan, waterG: number): TimelineRow[] {
+function buildPlanTimeline(plan: MethodPlan, waterG: number, config?: Partial<BrewValidationConfig>): TimelineRow[] {
   const steps = plan.steps ?? [];
   if (steps.length === 0) return [];
-  let carry = 0;
-  return steps.map((s) => {
-    if (typeof s.g === "number") carry = s.g;
-    const from = secOf(s.at);
-    const to = Math.max(from + 1, secOf(s.to));
-    return {
-      fromSec: from,
-      toSec: to,
-      fromT: clock(from),
-      toT: clock(to),
-      dur: Math.max(0, to - from),
-      label: s.label,
-      g: carry,
-      pct: waterG > 0 ? Math.round((carry / waterG) * 100) : 0,
-      kind: s.kind,
-    };
-  });
+  const normalized = validatePlanSteps(
+    steps as PlanStepLike[],
+    waterG,
+    plan.variant ? "pressure" : undefined,
+    config
+  );
+  return normalized.steps.map((s) => rowFromNormalized(s, waterG));
 }
 
 const SHOW_CHAMPION_REF = false;
@@ -956,6 +941,13 @@ function Result({
     setDraftRatio(ratio);
     setDraftTemp(tempC);
   };
+  // 1.03b — flow criteria are adjustable, not a fixed 4–6 g/s rule.
+  const [flowMin, setFlowMin] = useState(DEFAULT_BREW_VALIDATION_CONFIG.physicalFlowMinGps);
+  const [flowMax, setFlowMax] = useState(DEFAULT_BREW_VALIDATION_CONFIG.physicalFlowMaxGps);
+  const flowConfig = useMemo<Partial<BrewValidationConfig>>(
+    () => ({ physicalFlowMinGps: flowMin, physicalFlowMaxGps: flowMax }),
+    [flowMin, flowMax]
+  );
   const [variant, setVariant] = useState<string | null>(null);
   const variants = useMemo(() => variantsOf(brewer), [brewer]);
   const activeVariant = variant ?? variants[0]?.id ?? null;
@@ -1038,8 +1030,8 @@ function Result({
     [brewer, recipe, activeVariant]
   );
   const timeline = useMemo(
-    () => (plan ? buildPlanTimeline(plan, recipe.waterG) : buildTimeline(recipe)),
-    [plan, recipe]
+    () => (plan ? buildPlanTimeline(plan, recipe.waterG, flowConfig) : buildTimeline(recipe, flowConfig)),
+    [plan, recipe, flowConfig]
   );
   const elapsedSec = timer.ms / 1000;
   const started = timer.running || timer.ms > 0;
@@ -1060,11 +1052,25 @@ function Result({
         ? "DONE"
         : null;
 
-  // POUR RATE — how fast you actually pour, in g/s. Parkee, 2026-12-09:
-  // beginner–advance pours must sit inside 4–6 g/s. DRAIN is a separate thing
-  // (how long the water keeps falling through the bed after you stop pouring).
+  // POUR RATE (1.03b) — flow is derived from normalized steps (water / real pour seconds),
+  // not imposed by a single 4–6 g/s band. The band remains display metadata for legacy notes.
   const rate = POUR_RATE[mode];
   const rateMid = pourRateMid(mode);
+
+  // Validation runs before the recipe is shown as brew-ready (AI never overrides this).
+  const validation = useMemo(
+    () =>
+      plan
+        ? validatePlanSteps(
+            plan.steps as PlanStepLike[],
+            recipe.waterG,
+            brewer?.method ?? (plan.variant ? "pressure" : undefined),
+            flowConfig
+          )
+        : validatePercolationRecipe(recipe, brewer?.method ?? "percolation", flowConfig),
+    [plan, recipe, brewer, flowConfig]
+  );
+  const validationInvalid = validation.status === "INVALID";
 
   const addedOf = useCallback(
     (i: number) => {
@@ -1076,30 +1082,36 @@ function Result({
     [timeline]
   );
 
-  // seconds spent pouring this step = water added ÷ the 4–6 g/s midpoint
+  // Pour time comes from the normalized/validated step (water / human-flow duration).
   const pourSecOf = useCallback(
-    (i: number) => pourSeconds(addedOf(i), mode, rateMid),
-    [addedOf, mode, rateMid]
+    (i: number) => {
+      const row = timeline[i];
+      if (!row) return 0;
+      if (typeof row.pourSec === "number") return row.pourSec;
+      return recommendPourDurationSec(addedOf(i), row.label === "BLOOM" ? "bloom" : "pour");
+    },
+    [timeline, addedOf]
   );
 
-  // DELIVERY TIME — how long the water is still falling through after a pour.
-  const deliverySec = useMemo(() => deliveryEstimateSec(brewer), [brewer]);
+  // REST — ส่วนที่เหลือของหน้าต่าง step หลังหยุดเท (ไม่ใช่ drain, ไม่ทำนายฟิสิกส์)
   const agitation = useMemo(() => agitationOf(brewer?.id ?? ""), [brewer]);
-  const drainOf = useCallback(
+  const restOf = useCallback(
     (row: TimelineRow, i: number): number | null => {
-      // Immersion / pressure steps are wait · stir · press — they have no drain.
+      // Immersion / pressure steps are wait · stir · press — they have no pour/rest split.
       if (row.kind && row.kind !== "pour" && row.kind !== "done") return null;
       const isLast = i === timeline.length - 1;
       if (isLast) return row.dur;
-      return Math.min(deliverySec, Math.max(5, row.dur - pourSecOf(i)));
+      if (typeof row.restSec === "number") return Math.max(0, row.restSec);
+      return Math.max(0, row.dur - pourSecOf(i));
     },
-    [deliverySec, timeline, pourSecOf]
+    [timeline, pourSecOf]
   );
 
   let deliveryInSec: number | null = null;
   let deliveryTotalSec: number | null = null;
   let readyInSec: number | null = null;
   let flowText: string | null = null;
+  let paceNote: string | null = null;
   let nextPourInSec: number | null = null;
   let nextPourLabel: string | null = null;
   let nextPourAt: string | null = null;
@@ -1109,21 +1121,41 @@ function Result({
   let nextPourSecMin: number | null = null;
   let nextPourSecMax: number | null = null;
   let nextPourDeliverySec: number | null = null;
+  // pace map — บอกครบทุกครั้ง: สูงหัวกา + เร็ววน ตามอัตราเทของขั้น · แรงวนตามอัตราเท/sensory
+  // CENTER ใส่เฉพาะเมื่อสูตรจงใจลด turbulence (ฝืด/โคลน, ฝาด → sensory สั่งลดการวน)
+  const reduceSwirl = shouldReduceSwirl(appliedTaste);
+  const paceOf = (row: TimelineRow): string | null =>
+    paceNoteOf(
+      pourTechniqueOf(
+        { flowRateGps: row.flowGps },
+        { reduceSwirl, noCenter: agitation?.pace?.noCenter ?? false },
+        validation.config
+      )
+    )?.text ?? null;
+
   if (started && activeIndex >= 0) {
     const row = timeline[activeIndex];
     const isLast = activeIndex === timeline.length - 1;
-    const drain = drainOf(row, activeIndex);
-    const drainEnd = row.fromSec + (drain ?? 0);
-    const hasNextPour = timeline.slice(activeIndex + 1).some((r, j) => addedOf(activeIndex + 1 + j) > 0);
-    if (drain != null && elapsedSec < drainEnd && hasNextPour) {
-      deliveryInSec = Math.max(0, drainEnd - elapsedSec);
-      deliveryTotalSec = drain;
-    } else if (!isLast && elapsedSec >= row.toSec - 3) {
+    // DELIVERY = เวลาเทน้ำเข้า (water-in). ตัวตั้งคือมือ + Stagg Pro → ใช้ pourSec ที่ตรวจแล้ว.
+    const pourSec = pourSecOf(activeIndex);
+    const pourEnd = row.fromSec + pourSec;
+    if (addedOf(activeIndex) > 0 && elapsedSec < pourEnd) {
+      // กำลังเทน้ำเข้า (water-in)
+      deliveryInSec = Math.max(0, pourEnd - elapsedSec);
+      deliveryTotalSec = pourSec;
+    } else if (
+      addedOf(activeIndex) > 0 &&
+      !isLast &&
+      elapsedSec >= pourEnd &&
+      elapsedSec < row.toSec
+    ) {
+      // เทน้ำครบแล้ว แต่ STEP ยังไม่จบ 100% → นับ WAIT IN จนกว่าจะจบสเตป
       readyInSec = Math.max(0, row.toSec - elapsedSec);
     }
-    // Keep showing the pour rate that fed the current/last pour step.
-    for (let k = activeIndex; k >= 0 && !flowText; k--) {
-      if (addedOf(k) > 0) flowText = `${rate.min}–${rate.max}`;
+    // อัตราเทจริงของ step นี้ (น้ำ ÷ เวลาเท) แทนการยึดแบนด์คงที่
+    if (addedOf(activeIndex) > 0) {
+      if (row.flowGps != null) flowText = `${row.flowGps.toFixed(2)} g/s`;
+      paceNote = paceOf(row);
     }
   }
   if (started) {
@@ -1137,12 +1169,14 @@ function Result({
       nextPourG = addedOf(nextPourIdx);
       nextPourWater = timeline[nextPourIdx].g;
       nextPourPct = timeline[nextPourIdx].pct;
-      // How long that pour takes: grams ÷ the 4–6 g/s band, and how long the
-      // water keeps falling through afterwards (DELIVERY).
-      nextPourSecMin = pourSeconds(nextPourG, mode, rate.max);
-      nextPourSecMax = pourSeconds(nextPourG, mode, rate.min);
-      const drain = drainOf(timeline[nextPourIdx], nextPourIdx);
-      nextPourDeliverySec = drain;
+      // 1.03b: pour range from the validated split (single human-flow estimate,
+      // shown as a narrow ±1s practical window), not from a fixed g/s band.
+      const np = timeline[nextPourIdx];
+      const basePour = np.pourSec ?? recommendPourDurationSec(nextPourG, np.label === "BLOOM" ? "bloom" : "pour");
+      nextPourSecMin = Math.max(1, basePour - 1);
+      nextPourSecMax = basePour + 1;
+      nextPourDeliverySec = basePour; // เวลาเทน้ำเข้า (water-in) ของขั้นถัดไป
+      if (!paceNote) paceNote = paceOf(np);
     }
   }
 
@@ -1271,6 +1305,56 @@ function Result({
         </div>
       )}
 
+      <div
+        className={`mt-3 rounded border p-2 text-[10px] ${
+          validation.status === "VALID"
+            ? "border-[#00ff41]/40 bg-[#00ff41]/5 text-[#00ff41]/80"
+            : validation.status === "REVIEW"
+              ? "border-[#ffd23f]/50 bg-[#ffd23f]/5 text-[#ffd23f]/85"
+              : "border-[#ff6b6b]/50 bg-[#ff6b6b]/5 text-[#ff6b6b]/90"
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <span className="tracking-[0.15em]">
+            BREW VALIDATION · {validation.status}
+            {validationInvalid ? " (ห้ามเสนอเป็นสูตรยืนยัน)" : ""}
+          </span>
+          <span className="opacity-60">
+            water {Math.round(validation.totalWaterG)}/{Math.round(validation.targetWaterG)} g · {validation.profile} · clamp{" "}
+            {validation.config.physicalFlowMinGps}–{validation.config.physicalFlowMaxGps} g/s
+          </span>
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[9px] text-[#7fd1ff]/70">
+          <span>FLOW LIMIT (ปรับได้):</span>
+          <input
+            type="number"
+            step="0.5"
+            min="0.5"
+            value={flowMin}
+            onChange={(e) => setFlowMin(Number(e.target.value) || 0.5)}
+            className="w-14 rounded border border-[#7fd1ff]/25 bg-black/40 px-1 py-0.5 text-right text-[#7fd1ff]"
+          />
+          <span>–</span>
+          <input
+            type="number"
+            step="0.5"
+            min="1"
+            value={flowMax}
+            onChange={(e) => setFlowMax(Number(e.target.value) || 1)}
+            className="w-14 rounded border border-[#7fd1ff]/25 bg-black/40 px-1 py-0.5 text-right text-[#7fd1ff]"
+          />
+          <span>g/s · สูตรระบุเองได้ (deliverySec / flowGps) จะถูกใช้ตรง ๆ</span>
+        </div>
+        {validation.reasons.length > 0 && (
+          <ul className="mt-1 space-y-0.5">
+            {validation.reasons.slice(0, 6).map((r, i) => (
+              <li key={`${r.code}-${i}`}>· [{r.level}] {r.message}</li>
+            ))}
+            {validation.reasons.length > 6 && <li>· …อีก {validation.reasons.length - 6} รายการ</li>}
+          </ul>
+        )}
+      </div>
+
       {profile && (
         <div className="mt-3 space-y-1">
           {SCORE_FIELDS.map((f) => (
@@ -1351,8 +1435,8 @@ function Result({
               <th className="w-[22%] pb-1 text-left font-normal">STEP</th>
               <th className="w-[15%] pb-1 text-left font-normal">TIME</th>
               <th className="w-[15%] pb-1 text-right font-normal">เทน้ำ</th>
-              <th className="w-[11%] pb-1 text-right font-normal">POUR</th>
-              <th className="w-[10%] pb-1 text-right font-normal">DRAIN</th>
+              <th className="w-[11%] pb-1 text-right font-normal">DELIVERY</th>
+              <th className="w-[10%] pb-1 text-right font-normal">REST</th>
               <th className="w-[14%] pb-1 text-right font-normal">WATER</th>
               <th className="w-[13%] pb-1 text-right font-normal">IN</th>
             </tr>
@@ -1361,7 +1445,7 @@ function Result({
             {timeline.map((row, i) => {
               const isDone = row.label === "จบกระบวนการ";
               const isBloom = row.label === "BLOOM";
-              const drain = drainOf(row, i);
+              const rest = restOf(row, i);
               const active = started && activeIndex === i;
               const past = started && activeIndex > i;
               // Tailwind needs literal class names — never build them from a variable.
@@ -1439,7 +1523,7 @@ function Result({
                       <>
                         <span className="block text-[10px]">{pourSecOf(i)}s</span>
                         <span className="block text-[8px] text-[#7fd1ff]/55">
-                          {rate.min}–{rate.max} g/s
+                          {formatFlowRate(row.flowGps)}
                         </span>
                       </>
                     ) : (
@@ -1447,7 +1531,7 @@ function Result({
                     )}
                   </td>
                   <td className={`py-1.5 text-right text-[10px] transition-colors duration-1000 ${lit ? p.dim : "text-[#7fd1ff]/60"}`}>
-                    {drain != null ? `~${drain}s` : <span className="text-[#7fd1ff]/30">—</span>}
+                    {rest != null ? `~${rest}s` : <span className="text-[#7fd1ff]/30">—</span>}
                   </td>
                   <td className={`py-1.5 text-right text-[11px] transition-colors duration-1000 ${lit ? p.text : "text-[#00ff41]/80"}`}>
                     {row.g > 0 ? `${row.g} ml` : "—"}
@@ -1467,11 +1551,11 @@ function Result({
           <br />
           เทน้ำ = ml ที่ต้องเติมในสเตปนั้น · WATER = น้ำสะสม · IN = % ของน้ำทั้งหมด
           <br />
-          POUR = เวลาที่ใช้เทในขั้นนั้น ที่อัตรา {rate.min}–{rate.max} g/s (ตามระดับสูตร)
+          DELIVERY = เวลาเทน้ำเข้า (water-in) · ตัวตั้งคือมือ + Stagg Pro · อัตรา = น้ำ ÷ เวลาเท
           <br />
-          DRAIN = เวลาน้ำไหลลงหลังเท (ประมาณจาก flow ของอุปกรณ์ ยังไม่ได้วัดหน้างาน)
+          REST = เวลาที่เหลือในหน้าต่าง step หลังหยุดเท (ไม่ใช่ drain, ไม่ได้ทำนายฟิสิกส์)
           <br />
-          ขั้นที่ไม่มี POUR/DRAIN = แช่ · คน · กด ตามวิธีสกัดของอุปกรณ์นั้น
+          ขั้นที่ไม่มี DELIVERY/REST = แช่ · คน · กด ตามวิธีสกัดของอุปกรณ์นั้น
         </p>
       </div>
 
@@ -1485,6 +1569,7 @@ function Result({
         readyInSec={started ? readyInSec : null}
         deliveryInSec={started ? deliveryInSec : null}
         flowText={started ? flowText : null}
+        paceNote={started ? paceNote : null}
         nextPourLabel={started ? nextPourLabel : null}
         nextPourAt={started ? nextPourAt : null}
         nextPourInSec={started ? nextPourInSec : null}

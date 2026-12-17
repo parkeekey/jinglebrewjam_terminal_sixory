@@ -1,3 +1,5 @@
+import rules from "./brew-rules.json";
+
 export type TasteScores = {
   aroma: number;
   acidity: number;
@@ -27,7 +29,14 @@ export type Confidence = {
   high: number;
 };
 
-export type Pour = { at: string; toG: string };
+export type Pour = {
+  at: string;
+  toG: string;
+  /** เวลาเทน้ำเข้า (water-in / delivery) ของขั้นนี้ ถ้าระบุไว้ — ให้ validator ใช้ค่านี้ตรง ๆ */
+  deliverySec?: number;
+  /** อัตราเทน้ำเข้า (g/s) ของขั้นนี้ ถ้าระบุไว้ — ใช้คำนวณเวลาเทแทนการเดา */
+  flowGps?: number;
+};
 
 export type Level = "beginner" | "pro" | "competition";
 
@@ -35,11 +44,8 @@ export type Level = "beginner" | "pro" | "competition";
 // Parkee, 2026-12-09 (REPORTED): beginner–advance pours must be allowed to sit
 // at "มากกว่า 4 g/s – 6 g/s". Competition is kept at the same band for now —
 // TEAM DEFAULT, waiting for his number.
-export const POUR_RATE: Record<Level, { min: number; max: number }> = {
-  beginner: { min: 4, max: 6 },
-  pro: { min: 4, max: 6 },
-  competition: { min: 4, max: 6 },
-};
+// อ่านจาก lib/brew-rules.json (pourRateBands) — TEAM DEFAULT รอเลขจริงจาก Parkee
+export const POUR_RATE: Record<Level, { min: number; max: number }> = rules.pourRateBands;
 
 export function pourRateMid(level: Level): number {
   const r = POUR_RATE[level];
@@ -90,6 +96,10 @@ export type Recipe = {
   grind: string;
   clicks: string;
   bloom: string;
+  /** เวลาเท bloom (water-in) ถ้าระบุ — ไม่ใช่เวลาพัก */
+  bloomDeliverySec?: number;
+  /** อัตราเท bloom (g/s) ถ้าระบุ */
+  bloomFlowGps?: number;
   pours: Pour[];
   total: string;
   level: Level;
@@ -153,7 +163,15 @@ function confidenceFor(profile: TasteProfile | null, scores: TasteScores): Confi
 export function brew(
   profile: TasteProfile | null,
   prefs: Prefs,
-  override?: { doseG?: number; ratio?: number; tempC?: number },
+  override?: {
+    doseG?: number;
+    ratio?: number;
+    tempC?: number;
+    /** grinder clicks, negative = finer (auto dial-in from bad taste) */
+    grindShift?: number;
+    /** extra bloom seconds, negative = shorter */
+    bloomExtraSec?: number;
+  },
   level: Level = "pro"
 ): Recipe {
   const s = profile?.scores ?? emptyScores();
@@ -179,18 +197,28 @@ export function brew(
   const finalRatio = override?.ratio ?? ratio;
   const finalTemp = override?.tempC ?? temp;
 
-  const grind =
+  // Grind ladder — the base grind comes from the bean profile, then the bad-taste
+  // dial-in shifts it by clicks (negative = finer) without leaving the ladder.
+  const GRIND_STEPS = [
+    { name: "fine", clicks: "16–18 clicks (C40)" },
+    { name: "medium-fine", clicks: "18–20 clicks (C40)" },
+    { name: "medium", clicks: "20–22 clicks (C40)" },
+    { name: "medium-coarse", clicks: "23–25 clicks (C40)" },
+    { name: "coarse", clicks: "26–28 clicks (C40)" },
+  ];
+  const baseGrindIdx =
     acid >= 4 || prefs.taste === "sour"
-      ? "medium-fine"
+      ? 1
       : body >= 4 || prefs.taste === "sweet"
-        ? "medium-coarse"
-        : "medium";
-  const clicks =
-    grind === "medium-fine" ? "18–20 clicks (C40)" : grind === "medium-coarse" ? "23–25 clicks (C40)" : "20–22 clicks (C40)";
-
+        ? 3
+        : 2;
+  const grindIdx = Math.round(clamp(baseGrindIdx + (override?.grindShift ?? 0), 0, 4));
+  const grind = GRIND_STEPS[grindIdx].name;
+  const clicks = GRIND_STEPS[grindIdx].clicks;
   const waterG = Math.round(doseG * finalRatio);
   const bloomG = Math.round(doseG * 2.5);
   const plan = POUR_PLANS[level] ?? POUR_PLANS.pro;
+  const bloomS = Math.round(clamp(plan.bloomS + (override?.bloomExtraSec ?? 0), 15, 90));
   const pours: Pour[] = plan.at.map((at, i) => ({
     at,
     toG: `${i === plan.at.length - 1 ? waterG : Math.round(waterG * plan.frac[i])} g`,
@@ -213,7 +241,7 @@ export function brew(
     tempC: finalTemp,
     grind,
     clicks,
-    bloom: `${bloomG} g / ${plan.bloomS} s`,
+    bloom: `${bloomG} g / ${bloomS} s`,
     pours,
     total: plan.total,
     level,

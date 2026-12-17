@@ -81,6 +81,47 @@ input {
   caret-color: var(--m);
 }
 
+/* Countdown tubes — width is inline, the transition makes the drain glide and
+   the refill sweep fire once when a new cycle starts. */
+.tube-fill {
+  transition: width 300ms linear;
+}
+
+@keyframes tubeSweep {
+  from {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(240%);
+    opacity: 0;
+  }
+}
+
+.tube-sweep {
+  animation: tubeSweep 0.7s ease-out;
+  filter: blur(1px);
+}
+
+@keyframes tubeFlash {
+  0% {
+    box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  }
+  30% {
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+.tube-flash {
+  animation: tubeFlash 0.7s ease-out;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

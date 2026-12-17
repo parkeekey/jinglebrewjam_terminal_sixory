@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -46,6 +47,18 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="th">
+      <head>
+        {process.env.NODE_ENV === "development" && (
+          <Script
+            src="//unpkg.com/react-grab/dist/index.global.js"
+            crossOrigin="anonymous"
+            strategy="beforeInteractive"
+            data-options={JSON.stringify(
+              { activationMode: "hold", keyHoldDuration: 150, allowActivationInsideInput: true, maxContextLines: 3 }
+            )}
+          />
+        )}
+      </head>
       <body>
         <div id="jb-diag" suppressHydrationWarning />
         <noscript>
